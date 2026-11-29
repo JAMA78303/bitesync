@@ -53,6 +53,7 @@ export const POST_SLUGS = [
   "high-protein-vegetarian-meal-plan",
   "meal-planner-apps-shopping-list",
   "paprika-alternatives",
+  "myfitnesspal-alternatives",
 ] as const;
 
 export type PostSlug = (typeof POST_SLUGS)[number];
