@@ -11,6 +11,12 @@ import {
   setMealEntryStatus as setMealEntryStatusImpl,
   type MealEntryStatus,
 } from "@/lib/supabase/meal-plans";
+import {
+  swapPlannedMeal as swapPlannedMealImpl,
+  undoMealSwap as undoMealSwapImpl,
+  type SwapChange,
+  type SwapMealResult,
+} from "@/lib/supabase/meal-swap";
 
 // Placing, removing and clearing meals is planning, so it needs canPlan.
 // Ticking a meal eaten or swapping it on Today stays open once a trial ends,
@@ -58,6 +64,22 @@ export async function clearWeekEntries(meal_plan_id: string) {
   const blocked = await planningAccessError();
   if (blocked) return { error: blocked };
   return clearWeekEntriesImpl(meal_plan_id);
+}
+
+/** Swap a planned meal for another recipe; with dontSuggest, also archive the recipe. */
+export async function swapPlannedMeal(
+  entry_id: string,
+  options: { skipRecipeIds?: string[]; dontSuggest?: boolean } = {},
+): Promise<SwapMealResult> {
+  const blocked = await planningAccessError();
+  if (blocked) return { error: blocked };
+  return swapPlannedMealImpl(entry_id, options);
+}
+
+export async function undoMealSwap(input: { changes: SwapChange[]; archivedRecipeId: string | null }) {
+  const blocked = await planningAccessError();
+  if (blocked) return { error: blocked };
+  return undoMealSwapImpl(input);
 }
 
 export async function setMealEntryStatus(entry_id: string, status: MealEntryStatus) {

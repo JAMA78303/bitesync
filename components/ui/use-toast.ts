@@ -6,6 +6,9 @@ type ToastArgs = {
   title: string;
   description?: string;
   variant?: "destructive" | "default";
+  durationMs?: number;
+  action?: { label: string; onClick: () => void };
+  key?: string;
 };
 
 export function useToast() {

@@ -17,6 +17,13 @@ export type ToastInput = {
   description?: string;
   variant?: ToastVariant;
   durationMs?: number;
+  /** One button beside Close, such as Undo. Pressing it also closes the toast. */
+  action?: { label: string; onClick: () => void };
+  /**
+   * A toast with the same key replaces the one showing, so pressing Swap
+   * twice leaves one toast whose Undo steps back once, not two Undos.
+   */
+  key?: string;
 };
 
 type ToastRecord = ToastInput & { id: string };
@@ -44,12 +51,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback(
     (input: ToastInput) => {
-      const id =
-        typeof globalThis.crypto !== "undefined" && "randomUUID" in globalThis.crypto
+      const id = input.key
+        ? `key:${input.key}`
+        : typeof globalThis.crypto !== "undefined" && "randomUUID" in globalThis.crypto
           ? globalThis.crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const previous = timers.current.get(id);
+      if (previous) clearTimeout(previous);
       const record: ToastRecord = { ...input, id };
-      setToasts((prev) => [...prev.slice(-4), record]);
+      setToasts((prev) => [...prev.filter((t) => t.id !== id).slice(-4), record]);
       const duration = input.durationMs ?? DEFAULT_DURATION_MS;
       const timer = setTimeout(() => dismiss(id), duration);
       timers.current.set(id, timer);
@@ -78,7 +88,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   : "border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-primary)]"
               }`}
             >
-              <div className="flex items-start gap-3">
+              {/* With an action the buttons sit on their own row, so the text
+                  keeps the toast's full width on a phone. */}
+              <div className={t.action ? "flex flex-col gap-2" : "flex items-start gap-3"}>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{t.title}</p>
                   {t.description ? (
@@ -93,10 +105,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     </p>
                   ) : null}
                 </div>
+                <div className={t.action ? "-mr-2 -mb-1 flex justify-end gap-1" : "contents"}>
+                {t.action ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismiss(t.id);
+                      t.action?.onClick();
+                    }}
+                    className="flex-shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold text-[var(--brand-primary)] hover:bg-[var(--surface-brand-subtle)]"
+                  >
+                    {t.action.label}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => dismiss(t.id)}
-                  className={`flex-shrink-0 rounded-lg px-2 py-1 text-xs font-semibold ${
+                  className={`flex-shrink-0 rounded-lg font-semibold ${
+                    t.action ? "px-3 py-1.5 text-sm" : "px-2 py-1 text-xs"
+                  } ${
                     destructive
                       ? "text-[var(--semantic-error-text)] hover:bg-[var(--semantic-error-border)]/30"
                       : "text-[var(--brand-primary)] hover:bg-[var(--surface-brand-subtle)]"
@@ -104,6 +131,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 >
                   Close
                 </button>
+                </div>
               </div>
             </div>
           );
