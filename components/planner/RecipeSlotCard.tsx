@@ -1,13 +1,15 @@
 "use client";
 
-import { X, Flame, Leaf, Sparkles } from "lucide-react";
+import { ArrowLeftRight, Flame, Leaf, Loader2, MoreHorizontal, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { removeSlotEntry } from "@/lib/supabase/meal-plan-actions";
+import { useRef, useState, useTransition } from "react";
+import { removeSlotEntry, swapPlannedMeal, undoMealSwap } from "@/lib/supabase/meal-plan-actions";
+import type { SwapMealResult } from "@/lib/supabase/meal-swap";
 import { refreshNativeReminders } from "@/lib/native/reminders";
 import { useToast } from "@/components/ui/use-toast";
 import { MealThumbnail } from "@/components/ui/MealThumbnail";
+import { MealActionsSheet } from "@/components/planner/MealActionsSheet";
 import { getDietTag } from "@/lib/ui/dietTags";
 import { getDietTagStyle } from "@/lib/ui/dietTagStyles";
 import { mealTintClasses, QUICK_ADD_VISUAL } from "@/lib/ui/mealVisuals";
@@ -26,9 +28,32 @@ type Props = {
  dietaryPreferences?: string[];
  /** Compact vertical layout for narrow planner grid cells. */
  variant?:"default" |"grid";
- /** No remove button: a view-only planner (a trial that has ended). */
+ /** No swap, remove or other actions: a view-only planner (a trial that has ended). */
  readOnly?: boolean;
 };
+
+type SwapSuccess = Extract<SwapMealResult, { success: true }>;
+
+/** What the toast says after a swap, so people know what changed and where. */
+export function swapToastText(result: SwapSuccess): { title: string; description?: string } {
+ const listNote = result.groceryListStale ?"Update your shopping list to match." :"";
+ if (result.archivedRecipeId) {
+ const others = result.changes.length - 1;
+ const what = result.replacement
+ ? others > 0
+ ? `Swapped for ${result.replacement.name} here and in ${others} other planned ${others === 1 ?"meal" :"meals"}.`
+ : `Swapped for ${result.replacement.name}.`
+ :"Nothing else fitted, so it's off the plan.";
+ return {
+ title: `${result.previousName} won't be suggested again`,
+ description: [what,"It's in Archived recipes if you change your mind.", listNote].filter(Boolean).join(" "),
+ };
+ }
+ return {
+ title: `Swapped for ${result.replacement?.name ??"another meal"}`,
+ description: listNote || undefined,
+ };
+}
 
 export function RecipeSlotCard({
  entry,
@@ -40,6 +65,12 @@ export function RecipeSlotCard({
  const router = useRouter();
  const [isPending, startTransition] = useTransition();
  const [removed, setRemoved] = useState(false);
+ const [sheetOpen, setSheetOpen] = useState(false);
+ const [swapping, setSwapping] = useState(false);
+ // Recipes this card has already shown, so pressing Swap again moves on
+ // rather than bouncing between two. The card keeps its key (the entry id)
+ // across a swap, so this survives the refresh.
+ const seenRef = useRef<Set<string>>(new Set());
  const { toast } = useToast();
  if (removed) return null;
 
@@ -54,6 +85,9 @@ export function RecipeSlotCard({
  // Recorded as not eaten on Today. Stays in the grid as the record of the
  // plan, dimmed so it reads as history, and the totals row already omits it.
  const skipped = isSkippedEntry(entry);
+ // Eaten and skipped meals are history; only meals still ahead can be swapped.
+ const canSwap = !readOnly && !isQuickAdd && !skipped && !entry.eaten_at;
+ const busy = isPending || swapping;
  const protein = nutrition?.protein_g ?? null;
  const carbs = nutrition?.carbs_g ?? 0;
  const fat = nutrition?.fat_g ?? 0;
@@ -73,6 +107,7 @@ export function RecipeSlotCard({
  : [];
 
  function handleRemove() {
+ setSheetOpen(false);
  setRemoved(true);
  startTransition(async () => {
  try {
@@ -86,9 +121,9 @@ export function RecipeSlotCard({
  error: result.error,
  });
  toast({
- title: "Failed to remove",
+ title:"Failed to remove",
  description: result.error,
- variant: "destructive",
+ variant:"destructive",
  });
  return;
  }
@@ -96,7 +131,7 @@ export function RecipeSlotCard({
  router.refresh();
  } catch (err) {
  setRemoved(false);
- const message = err instanceof Error ? err.message : "Could not remove meal";
+ const message = err instanceof Error ? err.message :"Could not remove meal";
  console.error("[handleRemove] failed", {
  entryId: entry.id,
  day: entry.day_of_week,
@@ -105,10 +140,74 @@ export function RecipeSlotCard({
  stack: err instanceof Error ? err.stack : undefined,
  });
  toast({
- title: "Failed to remove",
+ title:"Failed to remove",
  description: message,
- variant: "destructive",
+ variant:"destructive",
  });
+ }
+ });
+ }
+
+ // Not tied to this card: after "Don't suggest this again" the card may be
+ // gone (nothing fitted, so the meal came off the plan) when Undo is pressed.
+ async function handleUndo(result: SwapSuccess) {
+ try {
+ const res = await undoMealSwap({ changes: result.changes, archivedRecipeId: result.archivedRecipeId });
+ if ("error" in res) {
+ toast({ title:"Couldn't undo", description: res.error, variant:"destructive" });
+ return;
+ }
+ refreshNativeReminders();
+ router.refresh();
+ } catch (err) {
+ toast({
+ title:"Couldn't undo",
+ description: err instanceof Error ? err.message :"Please try again.",
+ variant:"destructive",
+ });
+ }
+ }
+
+ function handleSwap(dontSuggest: boolean) {
+ setSheetOpen(false);
+ if (entry.recipe_id) seenRef.current.add(entry.recipe_id);
+ setSwapping(true);
+ startTransition(async () => {
+ try {
+ const result = await swapPlannedMeal(entry.id, {
+ skipRecipeIds: [...seenRef.current],
+ dontSuggest,
+ });
+ if ("error" in result) {
+ toast({
+ title: dontSuggest ?"Couldn't stop suggesting it" :"Couldn't swap this meal",
+ description: result.error,
+ variant:"destructive",
+ });
+ return;
+ }
+ if (result.replacement) seenRef.current.add(result.replacement.recipeId);
+ refreshNativeReminders();
+ router.refresh();
+ toast({
+ ...swapToastText(result),
+ key: `swap-${entry.id}`,
+ durationMs: 10000,
+ action: { label:"Undo", onClick: () => void handleUndo(result) },
+ });
+ } catch (err) {
+ console.error("[handleSwap] failed", {
+ entryId: entry.id,
+ dontSuggest,
+ error: err instanceof Error ? err.message : String(err),
+ });
+ toast({
+ title: dontSuggest ?"Couldn't stop suggesting it" :"Couldn't swap this meal",
+ description:"Please try again.",
+ variant:"destructive",
+ });
+ } finally {
+ setSwapping(false);
  }
  });
  }
@@ -137,7 +236,7 @@ export function RecipeSlotCard({
  variant ==="grid" ? (
  <div
  className={`card-soft flex min-h-[88px] min-w-0 w-full flex-col rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] p-2 ${readOnly ?"" :"pr-7"} ${
- isPending ?"opacity-50" :""
+ busy ?"opacity-50" :""
  }`}
  >
  {dietTag ? (
@@ -169,8 +268,8 @@ export function RecipeSlotCard({
  ) : (
  <div
  className={`card-soft flex items-start gap-3 rounded-[14px] border border-[var(--border-default)] bg-[var(--surface-card)] p-3.5 transition-colors hover:border-[var(--brand-primary)] ${
- isPending ?"opacity-50" :""
- }`}
+ readOnly ?"" :"pr-12"
+ } ${busy ?"opacity-50" :""}`}
  >
  {isQuickAdd ? (
  <div
@@ -207,7 +306,8 @@ export function RecipeSlotCard({
  ) : null}
  </div>
 
- {!isQuickAdd ? (
+ {/* The action buttons sit in this space when the card can be edited. */}
+ {!isQuickAdd && readOnly ? (
  <svg
  className="h-4 w-4 flex-shrink-0 self-center text-[var(--text-muted)]"
  fill="none"
@@ -220,6 +320,11 @@ export function RecipeSlotCard({
  ) : null}
  </div>
  );
+
+ const grid = variant ==="grid";
+ const actionBtn = `flex items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-action)] disabled:opacity-50 ${
+ grid ?"h-6 w-6" :"h-9 w-9"
+ }`;
 
  return (
  <div className={`group relative min-w-0 ${skipped ?"opacity-50" :""}`}>
@@ -235,20 +340,49 @@ export function RecipeSlotCard({
  cardInner
  )}
  {readOnly ? null : (
+ <div
+ className={`absolute z-10 flex flex-col ${
+ grid ?"right-0.5 top-0.5 gap-0.5" :"right-1.5 top-1/2 -translate-y-1/2 gap-0.5"
+ }`}
+ >
+ {canSwap ? (
  <button
  type="button"
- onClick={(e) => {
- e.preventDefault();
- e.stopPropagation();
- handleRemove();
- }}
- disabled={isPending}
- aria-label={`Remove ${name}`}
- className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-overlay)]/90 text-[var(--text-muted)] opacity-80 shadow-sm transition-all hover:bg-[var(--surface-card)] hover:text-[var(--semantic-error-text)] group-hover:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+ onClick={() => handleSwap(false)}
+ disabled={busy}
+ aria-label={`Swap ${name} for another meal`}
+ title="Swap for another meal"
+ className={actionBtn}
  >
- <X className="h-3.5 w-3.5" />
- </button>
+ {swapping ? (
+ <Loader2 className={`${grid ?"h-3.5 w-3.5" :"h-4 w-4"} animate-spin motion-reduce:animate-none`} aria-hidden />
+ ) : (
+ <ArrowLeftRight className={grid ?"h-3.5 w-3.5" :"h-4 w-4"} aria-hidden />
  )}
+ </button>
+ ) : null}
+ <button
+ type="button"
+ onClick={() => setSheetOpen(true)}
+ disabled={busy}
+ aria-label={`More options for ${name}`}
+ aria-haspopup="dialog"
+ title="More"
+ className={actionBtn}
+ >
+ <MoreHorizontal className={grid ?"h-3.5 w-3.5" :"h-4 w-4"} aria-hidden />
+ </button>
+ </div>
+ )}
+ {sheetOpen ? (
+ <MealActionsSheet
+ mealName={name}
+ canDontSuggest={canSwap}
+ onDontSuggest={() => handleSwap(true)}
+ onRemove={handleRemove}
+ onClose={() => setSheetOpen(false)}
+ />
+ ) : null}
  </div>
  );
 }
