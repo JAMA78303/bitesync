@@ -159,6 +159,28 @@ const base = (over: Partial<SwapContext>): SwapContext => ({
   assert(pick === null, "no snack in a dinner-only library");
 }
 
+// Yesterday's dinner isn't served again when something nearly as good fits
+// (7 Dec 2026: four swaps on one week gave the same stir-fry on Tue and Wed).
+{
+  const withoutNearby = pickSwapRecipe(pool, base({}));
+  assert(withoutNearby?.id === "tofu", `setup: tofu is the best fit, got ${withoutNearby?.id}`);
+  const pick = pickSwapRecipe(pool, base({ nearbyDayRecipeIds: ["tofu"] }));
+  assert(pick?.id === "chilli", `tofu is on the day before, so expected the chilli, got ${pick?.id}`);
+}
+
+// A recipe the week already has twice loses to a fresh one with a similar fit.
+{
+  const pick = pickSwapRecipe(pool, base({ weekUseCount: new Map([["tofu", 2]]) }));
+  assert(pick?.id === "chilli", `expected the chilli over a tofu dish the week has twice, got ${pick?.id}`);
+}
+
+// But a neighbouring day's dish still wins when it's the only one that fits.
+{
+  const lone = pool.filter((c) => ["curry", "tofu", "oats"].includes(c.id));
+  const pick = pickSwapRecipe(lone, base({ nearbyDayRecipeIds: ["tofu"] }));
+  assert(pick?.id === "tofu", `the only dinner left should still be offered, got ${pick?.id}`);
+}
+
 // Targets: the day is 300 kcal over, so the replacement aims lower, but by no more than 20%.
 {
   const t = swapTargets(base({ dayOtherCalories: 1680 }));

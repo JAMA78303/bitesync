@@ -41,6 +41,11 @@ export type SwapContext = {
   dayRecipeIds: readonly string[];
   /** Times each recipe appears in the week, for variety. */
   weekUseCount: ReadonlyMap<string, number>;
+  /**
+   * Recipes on the day before and the day after (this week only), so a swap
+   * doesn't serve the dish the plan has on a neighbouring day.
+   */
+  nearbyDayRecipeIds?: readonly string[];
   dailyCalorieTarget: number | null;
   dailyProteinTarget: number | null;
   /**
@@ -119,6 +124,15 @@ export function dishSimilarity(a: Set<string>, b: Set<string>): number {
 }
 
 /**
+ * Cost of each time the week already has a recipe. At 0.15 a closer calorie
+ * fit outweighed one or two repeats, so four swaps on one week came back as
+ * the same stir-fry three times (7 Dec 2026).
+ */
+export const WEEK_USE_COST = 0.3;
+/** Cost of a recipe the plan has on the day before or after. */
+export const NEARBY_DAY_COST = 0.5;
+
+/**
  * Lower is better. Calories off target and protein short of it cost the most;
  * repeating a recipe the week already has, or one already on this day, costs
  * enough to prefer variety without overriding a much better macro fit.
@@ -138,11 +152,18 @@ function swapScore(
   const proteinShort = target.protein > 0 ? Math.max(0, target.protein - (r.protein ?? 0)) / target.protein : 0;
   const weekUses = ctx.weekUseCount.get(r.id) ?? 0;
   const sameDay = ctx.dayRecipeIds.includes(r.id) ? 1 : 0;
+  const nearbyDay = ctx.nearbyDayRecipeIds?.includes(r.id) ? 1 : 0;
   const slotFit = getMealTypeMultiplier(classifyRecipeMealType(r.name, r.ingredientNames), ctx.mealType);
   const words = dishWords(r.name);
   const likeness = avoid.reduce((max, a) => Math.max(max, dishSimilarity(words, a)), 0);
   return (
-    kcalOff + proteinShort * 1.5 + weekUses * 0.15 + sameDay * 0.6 + (1 - slotFit) * 0.3 + likeness * 0.8
+    kcalOff +
+    proteinShort * 1.5 +
+    weekUses * WEEK_USE_COST +
+    sameDay * 0.6 +
+    nearbyDay * NEARBY_DAY_COST +
+    (1 - slotFit) * 0.3 +
+    likeness * 0.8
   );
 }
 
