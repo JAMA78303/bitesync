@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
+import { trackHomeCtaClicked } from "@/lib/analytics/events";
+import { visitSource } from "@/lib/analytics/visitSource";
 import { Logo } from "@/components/shared/Logo";
 import { ThemeSwitch } from "@/components/shared/ThemeSwitch";
 
@@ -52,7 +54,7 @@ export function HomeNav({ links }: { links: readonly HomeNavLink[] }) {
           <Link className="signin" href="/login">
             Sign in
           </Link>
-          <Link className="btn btn-primary btn-sm" href="/signup">
+          <Link className="btn btn-primary btn-sm" href="/signup" onClick={() => trackHomeCtaClicked("nav", visitSource())}>
             <span className="nav-cta-long">Start free trial</span>
             <span className="nav-cta-short">Try free</span>
           </Link>

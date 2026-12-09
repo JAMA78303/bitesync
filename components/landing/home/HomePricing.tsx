@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Check } from "lucide-react";
+import { trackHomeCtaClicked } from "@/lib/analytics/events";
+import { visitSource } from "@/lib/analytics/visitSource";
 import { TRIAL_AI_PLAN_CAP, TRIAL_AI_RECIPE_CAP, TRIAL_DAYS } from "@/lib/billing/access";
 import {
   FREE_PRICE,
@@ -77,7 +79,7 @@ export function HomePricing() {
             Then {PRO_MONTHLY_PRICE}/month or {PRO_ANNUAL_PRICE}/year if you upgrade
           </div>
           <Features items={TRIAL_FEATURES} />
-          <Link className="btn btn-outline" href="/signup">
+          <Link className="btn btn-outline" href="/signup" onClick={() => trackHomeCtaClicked("pricing_trial", visitSource())}>
             Start free trial
           </Link>
           <p className="renew">After {TRIAL_DAYS} days, planning new weeks and adding recipes need Pro.</p>
@@ -95,7 +97,7 @@ export function HomePricing() {
               : `or ${PRO_ANNUAL_PRICE}/year — works out to ${PRO_ANNUAL_MONTHLY_EQUIVALENT}/mo`}
           </div>
           <Features items={PRO_FEATURES} />
-          <Link className="btn btn-primary" href="/signup">
+          <Link className="btn btn-primary" href="/signup" onClick={() => trackHomeCtaClicked("pricing_pro", visitSource())}>
             Try Pro free for {TRIAL_DAYS} days
           </Link>
           <p className="renew">Renews automatically until you cancel. Cancel anytime.</p>

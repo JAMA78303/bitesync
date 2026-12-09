@@ -31,7 +31,7 @@ export const FAQ_ITEMS = [
  },
  {
  q:"Do I need to create recipes from scratch?",
- a:"No. Add recipes manually in minutes, or paste a URL from many recipe websites — BiteSync imports ingredients so you can tweak them before saving. Nutrition is calculated automatically either way.",
+ a:"No. When you set up your account, BiteSync gives you a starter set of recipes to plan your first weeks from. Add your own any time: type one in, or paste a link from many recipe websites and BiteSync imports the ingredients so you can tweak them before saving. Nutrition is calculated automatically either way.",
  },
  {
  q:"How much does BiteSync cost?",
