@@ -28,6 +28,24 @@ export function sendAppEvent(name: AppEventName, props: AppEventProps = {}): voi
   }
 }
 
+/**
+ * Homepage to account. X ads brought 24 visitors on their first evening and
+ * nobody signed up, but nothing said whether they tapped "Plan my week" and
+ * gave up on the form, or never tapped at all. source is where the visit
+ * started (lib/analytics/visitSource.ts), e.g. "x_ad".
+ */
+export function trackHomeCtaClicked(cta: string, source: string) {
+  sendAppEvent("home_cta_clicked", { cta, source });
+}
+
+export function trackSignupViewed(state: "form" | "error", source: string) {
+  sendAppEvent("signup_viewed", { state, source });
+}
+
+export function trackSignupSubmitted(source: string) {
+  sendAppEvent("signup_submitted", { source });
+}
+
 export function trackFirstRunCompleted() {
   sendAppEvent("first_run_completed");
 }

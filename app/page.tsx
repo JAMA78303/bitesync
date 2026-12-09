@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
 import { JsonLd } from "@/components/shared/JsonLd";
+import { HomeCtaLink } from "@/components/landing/home/HomeCtaLink";
 import { HomeDemo } from "@/components/landing/home/HomeDemo";
 import { HomeFaq } from "@/components/landing/home/HomeFaq";
 import { HomeNav, type HomeNavLink } from "@/components/landing/home/HomeNav";
@@ -234,7 +235,7 @@ const FEATURES = [
   {
     Icon: Sparkles,
     title: "AI weekly meal plans",
-    body: "Fill the whole week from your own recipes in seconds, sized to your calorie and protein targets.",
+    body: "Fill the whole week in seconds, sized to your calorie and protein targets, from the starter recipes you get at setup or your own.",
   },
   {
     Icon: ClipboardList,
@@ -287,19 +288,20 @@ export default async function LandingPage() {
                 <em>planned to your macros.</em>
               </h1>
               <p className="hero-lead">
-                BiteSync is a weekly meal planner, built by a dietitian. It plans your week from your own
-                recipes to your calorie and protein targets, and makes one grocery list.
+                BiteSync is a weekly meal planner, built by a dietitian. It gives you a starter set of
+                recipes, plans your whole week to your calorie and protein targets, and makes one grocery
+                list.
               </p>
               <div className="hero-actions">
-                <Link className="btn btn-primary" href="/signup">
+                <HomeCtaLink cta="hero" className="btn btn-primary" href="/signup">
                   Plan my week — {TRIAL_DAYS} days free <ArrowRight className="h-[18px] w-[18px]" aria-hidden />
-                </Link>
+                </HomeCtaLink>
                 {/* Visitors from AI answers are often still comparing apps: give
                     them a step that needs no account. The calculator hands its
                     answers to setup (lib/onboarding/setupDefaults.ts). */}
-                <Link className="hero-text-link" href="/macro-calculator">
+                <HomeCtaLink cta="calculator" className="hero-text-link" href="/macro-calculator">
                   Get your targets free — no sign-up <span aria-hidden>→</span>
-                </Link>
+                </HomeCtaLink>
               </div>
               <div className="hero-trust">
                 <span className="seal" aria-hidden>
@@ -569,9 +571,9 @@ export default async function LandingPage() {
               <p>
                 Plan your week, shop once and track every day — free for {TRIAL_DAYS} days, no card needed.
               </p>
-              <Link className="btn btn-light" href="/signup">
+              <HomeCtaLink cta="footer" className="btn btn-light" href="/signup">
                 Start free trial <ArrowRight className="h-[18px] w-[18px]" aria-hidden />
-              </Link>
+              </HomeCtaLink>
               <p className="small-print">
                 Private by default — no ads, data never sold. <Link href="/privacy">Privacy policy</Link>
               </p>
