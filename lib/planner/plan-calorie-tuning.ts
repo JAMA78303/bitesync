@@ -257,6 +257,21 @@ function snackCountOnDay(rows: PlanCalorieRow[], day: number): number {
   return rows.filter((r) => r.day_of_week === day && r.meal_type === "snack").length;
 }
 
+/**
+ * The lowest snack slot free on a day, for a snack being added. Not the snack
+ * count: a day's only snack can sit in slot 1 with slot 0 empty, and a new
+ * snack given slot 1 too was dropped as a duplicate when the week was saved
+ * (4 of 7 days in a 9 Dec 2026 plan, each left under its calorie target).
+ */
+export function nextSnackSlotIndex(rows: PlanCalorieRow[], day: number): number {
+  const used = new Set(
+    rows.filter((r) => r.day_of_week === day && r.meal_type === "snack").map((r) => r.slot_index),
+  );
+  let slot = 0;
+  while (used.has(slot)) slot += 1;
+  return slot;
+}
+
 function pickSnackForGap(
   pool: PlanRecipeMeta[],
   gapToMin: number,
@@ -566,7 +581,7 @@ function addSnackToCloseGap(
   );
   if (!picked) return false;
 
-  const slotIndex = snackCountOnDay(rows, day);
+  const slotIndex = nextSnackSlotIndex(rows, day);
   rows.push({
     meal_plan_id: mealPlanId,
     recipe_id: picked.id,
@@ -613,7 +628,7 @@ function addSnackWhenBelowTarget(
   );
   if (!picked) return false;
 
-  const slotIndex = snackCountOnDay(rows, day);
+  const slotIndex = nextSnackSlotIndex(rows, day);
   rows.push({
     meal_plan_id: mealPlanId,
     recipe_id: picked.id,
@@ -702,7 +717,7 @@ export function ensureDailySnackCoverage(opts: {
       );
 
       if (picked) {
-        const slotIndex = snackCountOnDay(opts.rows, day);
+        const slotIndex = nextSnackSlotIndex(opts.rows, day);
         opts.rows.push({
           meal_plan_id: opts.mealPlanId,
           recipe_id: picked.id,
@@ -827,7 +842,7 @@ export function ensureDailyProteinCoverage(opts: {
       );
       if (!picked) break;
 
-      const slotIndex = snackCountOnDay(opts.rows, day);
+      const slotIndex = nextSnackSlotIndex(opts.rows, day);
       opts.rows.push({
         meal_plan_id: opts.mealPlanId,
         recipe_id: picked.id,
@@ -896,7 +911,7 @@ export function fillSnackShortfallAsLastResort(opts: {
       );
       if (!picked) break;
 
-      const slotIndex = snackCountOnDay(opts.rows, day);
+      const slotIndex = nextSnackSlotIndex(opts.rows, day);
       opts.rows.push({
         meal_plan_id: opts.mealPlanId,
         recipe_id: picked.id,
