@@ -72,13 +72,13 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     event.waitUntil(recordCrawlerVisit(crawler, path, userAgent));
   } else if (request.headers.get("sec-fetch-mode") === "navigate" && !request.headers.get("rsc")) {
     // A person landing on a page (not a prefetch or in-app navigation) from
-    // an AI assistant's answer, or from a link shared on Facebook, Instagram,
-    // Messenger or Threads. Only the landing page is recorded: clicks within
-    // the site carry bitesync.io as their Referer and no fbclid.
+    // an AI assistant's answer, a link shared on Facebook, Instagram,
+    // Messenger, Threads or X, or an X ad. Only the landing page is recorded:
+    // clicks within the site carry bitesync.io as their Referer and no click id.
     const referer = request.headers.get("referer");
     const referral =
       identifyAiReferral(referer, request.nextUrl.searchParams.get("utm_source")) ??
-      identifySocialReferral(referer, request.nextUrl.searchParams.has("fbclid"));
+      identifySocialReferral(referer, request.nextUrl.searchParams);
     if (referral) event.waitUntil(recordCrawlerVisit(referral, path, null));
   }
 
