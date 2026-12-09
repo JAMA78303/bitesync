@@ -11,6 +11,12 @@ export const APP_EVENT_NAMES = [
   "first_run_skipped",
   "week_generated",
   "upcoming_week_planned",
+  // Week 2 fills itself (lib/planner/auto-week.ts): planned by the Friday job,
+  // its "Planned for you" note seen (props.where: planner or today), and kept
+  // with "Looks good". Cleared weeks show in meal_plans (no meals left).
+  "week_auto_planned",
+  "auto_week_viewed",
+  "auto_week_kept",
   "reminder_offer",
   "install_offer",
   // Trial and upgrades

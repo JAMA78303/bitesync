@@ -22,6 +22,7 @@ import { formatClock } from "@/lib/fasting/isoDate";
 import { getFastingSettings } from "@/lib/fasting/server";
 import { fastingDayCalorieTarget, fastingDayIndexes, timesForDay } from "@/lib/fasting/settings";
 import { MEAL_TYPES } from "@/types";
+import { AutoPlannedWeekNote } from "@/components/planner/AutoPlannedWeekNote";
 
 type Props = { searchParams: Promise<{ week?: string }> };
 
@@ -162,6 +163,10 @@ export default async function PlannerPage({ searchParams }: Props) {
  (entry) => entry.meal_type === mealType && (entry.recipe_id != null || !!entry.quick_add_name),
  ),
  );
+ // Planned by the Friday job (lib/planner/auto-week.ts) and not yet kept or cleared.
+ const autoPlan = mealPlan as { auto_planned_at?: string | null; auto_plan_seen_at?: string | null } | null;
+ const showAutoWeekNote =
+ !readOnly && Boolean(autoPlan?.auto_planned_at) && !autoPlan?.auto_plan_seen_at && filledDays.length > 0;
  let microAnalysis: Awaited<ReturnType<typeof getWeeklyMicroAnalysis>> = null;
  if (access.hasPro && mealPlanId) {
  try {
@@ -217,6 +222,8 @@ export default async function PlannerPage({ searchParams }: Props) {
             }}
           />
  ) : null}
+
+ {showAutoWeekNote && mealPlanId ? <AutoPlannedWeekNote mealPlanId={mealPlanId} weekStart={weekStartISO} /> : null}
 
  {fastingDaysWithLunch.length && !readOnly ? (
  <p className={`${ds.infoCallout} rounded-2xl px-4 py-3 text-sm`}>

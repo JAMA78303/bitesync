@@ -63,6 +63,16 @@ export function trackUpcomingWeekPlanned(trigger: "card" | "reminder") {
   sendAppEvent("upcoming_week_planned", { trigger });
 }
 
+/** A week the Friday job planned, seen on the planner or on Today (lib/planner/auto-week.ts). */
+export function trackAutoWeekViewed(where: "planner" | "today") {
+  sendAppEvent("auto_week_viewed", { where });
+}
+
+/** "Looks good" on a week the Friday job planned (components/planner/AutoPlannedWeekNote). */
+export function trackAutoWeekKept() {
+  sendAppEvent("auto_week_kept");
+}
+
 /**
  * The 7-day trial (lib/billing/access.ts). Who started one, and where people
  * saw and pressed an upgrade prompt. Trial-to-paid itself comes from Stripe.

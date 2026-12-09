@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { FastingTodayCards, type FastingTodayInfo } from "@/components/fasting/FastingTodayCards";
 import { TrialStatusCard } from "@/components/billing/TrialStatusCard";
 import { TodayDashboard } from "@/components/today/TodayDashboard";
+import { AutoPlannedWeekCard } from "@/components/habit/AutoPlannedWeekCard";
 import { UpcomingWeekCard } from "@/components/habit/UpcomingWeekCard";
 import { WeeklyHabitCard } from "@/components/habit/WeeklyHabitCard";
 import { WeekStatsCard } from "@/components/today/WeekStatsCard";
@@ -20,6 +21,7 @@ import {
   type FastingSettings,
 } from "@/lib/fasting/settings";
 import { getTodaysMeals, sumTodayTotals, type TodayMeal } from "@/lib/planner/today";
+import { autoPlannedWeekToShow } from "@/lib/planner/auto-week-status";
 import { upcomingWeekStatus } from "@/lib/planner/upcoming-weeks";
 import { computeWeeklyMacrosFromEntries, type DayMacros } from "@/lib/planner/weekly-macros";
 import { getMealPlanEntries } from "@/lib/supabase/meal-plans";
@@ -59,7 +61,7 @@ export default async function TodayPage({ searchParams }: Props) {
   return computeWeeklyMacrosFromEntries(entries ?? [], weekStart).days;
  };
 
- const [meals, profile, upcoming, weekDays, params, access, native, photoLogging, fastingSettings] = await Promise.all([
+ const [meals, profile, upcoming, weekDays, params, access, native, photoLogging, fastingSettings, autoWeek] = await Promise.all([
   getTodaysMeals(user.id).catch((error) => {
    console.error("[today] getTodaysMeals failed", error);
    return [];
@@ -81,6 +83,7 @@ export default async function TodayPage({ searchParams }: Props) {
   nativeWithoutPurchases(),
   photoLoggingVisible(user.id).catch(() => false),
   getFastingSettings(supabase, user.id),
+  autoPlannedWeekToShow(supabase, user.id, new Date()).catch(() => null),
  ]);
  // The same calendar day getTodaysMeals reads.
  const todayISO = toLocalISO(new Date());
@@ -114,6 +117,7 @@ export default async function TodayPage({ searchParams }: Props) {
  <>
  {fastingCards ? <FastingTodayCards {...fastingCards} /> : null}
  {access ? <TrialStatusCard access={access} native={native} /> : null}
+ {autoWeek && canPlan ? <AutoPlannedWeekCard weekStart={autoWeek.weekStart} isNextWeek={autoWeek.isNextWeek} /> : null}
  {upcoming?.isEmpty && canPlan ? (
  <UpcomingWeekCard
  weekStart={upcoming.weekStart}
