@@ -5,6 +5,7 @@ function assert(cond: boolean, msg: string): void {
 }
 assert(parseHeardFrom("tiktok") === "tiktok", "a listed value is kept");
 assert(parseHeardFrom(" reddit ") === "reddit", "whitespace is trimmed");
+assert(parseHeardFrom("x") === "x", "X is offered (X ads, Dec 2026)");
 assert(parseHeardFrom("") === null, "blank means not answered");
 assert(parseHeardFrom(null) === null, "missing means not answered");
 assert(parseHeardFrom("<script>") === null, "anything not offered is dropped");
