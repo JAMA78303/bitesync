@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { CreditCard, FileText, KeyRound, Mail, Moon, ShieldCheck, Target } from "lucide-react";
 import { RowIcon } from "@/components/ui/RowIcon";
 import { DeleteAccountSection } from "@/components/settings/DeleteAccountSection";
@@ -6,6 +7,8 @@ import { SignOutButton } from "@/components/settings/SignOutButton";
 import { SettingsThemeRow } from "@/components/settings/SettingsThemeRow";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
+import { RateAppRow } from "@/components/settings/RateAppRow";
+import { isNativeAppUserAgent } from "@/lib/native/app";
 import { getAccess, isProSubscriptionStatus } from "@/lib/subscription";
 import { reconcileBillingSubscriptionFromStripe } from "@/lib/stripe/reconcile-billing-subscription";
 import { fastingModeVisible } from "@/lib/fasting/access";
@@ -46,7 +49,13 @@ const SETTINGS_GROUPS = [
 
 export default async function SettingsPage() {
  const supabase = await createClient();
- const [initialProfile, auth, access] = await Promise.all([getProfile(), supabase.auth.getUser(), getAccess()]);
+ const [initialProfile, auth, access, requestHeaders] = await Promise.all([
+  getProfile(),
+  supabase.auth.getUser(),
+  getAccess(),
+  headers(),
+ ]);
+ const inNativeApp = isNativeAppUserAgent(requestHeaders.get("user-agent"));
  let profile = initialProfile;
  const {
  data: { user },
@@ -154,6 +163,9 @@ export default async function SettingsPage() {
  <FeedbackForm />
  </div>
  </div>
+
+ {/* iPhone app only: the website has no App Store listing to rate. */}
+ {inNativeApp ? <RateAppRow /> : null}
 
  {SETTINGS_GROUPS.map((group) => (
  <div key={group.title}>

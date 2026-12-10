@@ -30,6 +30,8 @@ export const APP_EVENT_NAMES = [
   "purchase_started",
   "purchase_completed",
   "purchase_restored",
+  // App Store
+  "rate_app_opened",
   // Snap a meal
   "photo_log_started",
   "photo_log_result",
