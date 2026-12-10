@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { signUp } from "@/app/(auth)/signup/actions";
 import { AuthSubmitButton } from "@/components/shared/AuthSubmitButton";
+import { SignupTracking } from "@/components/auth/SignupTracking";
 import { HEARD_FROM_OPTIONS } from "@/lib/auth/heardFrom";
 import { TRIAL_DAYS } from "@/lib/billing/access";
 
@@ -13,6 +14,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://bitesync.io/signup" },
 };
 import { ds } from "@/lib/ui/classes";
+
+const SIGNUP_FORM_ID = "signup-form";
 
 export default async function SignupPage({
  searchParams,
@@ -33,8 +36,9 @@ export default async function SignupPage({
 
  return (
  <AuthLayout mode="signup" error={error ?? null} success={successNode}>
+ {!success ? <SignupTracking formId={SIGNUP_FORM_ID} state={error ? "error" : "form"} /> : null}
  {!success ? (
- <form action={signUp} className="space-y-4">
+ <form id={SIGNUP_FORM_ID} action={signUp} className="space-y-4">
  <div>
  <label className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">Email</label>
  <input
