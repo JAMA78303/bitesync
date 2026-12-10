@@ -46,6 +46,11 @@ export function trackSignupSubmitted(source: string) {
   sendAppEvent("signup_submitted", { source });
 }
 
+/** "Rate BiteSync" tapped in the iPhone app (it opens the App Store's review screen). */
+export function trackRateAppOpened(placement: "settings") {
+  sendAppEvent("rate_app_opened", { placement });
+}
+
 export function trackFirstRunCompleted() {
   sendAppEvent("first_run_completed");
 }
