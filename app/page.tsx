@@ -27,6 +27,7 @@ import { HomePricing } from "@/components/landing/home/HomePricing";
 import { HomeReveal } from "@/components/landing/home/HomeReveal";
 import { FAQ_ITEMS } from "@/components/landing/LandingFaq";
 import { TESTIMONIALS } from "@/components/landing/LandingTestimonials";
+import { APP_STORE_URL } from "@/lib/appStore";
 import { faqPageSchema, organizationSchema, softwareApplicationSchema, websiteSchema } from "@/lib/seo/structuredData";
 import { TRIAL_DAYS } from "@/lib/billing/access";
 import { loadAllPosts, type Post } from "@/content/blog/posts";
@@ -302,6 +303,9 @@ export default async function LandingPage() {
                 <HomeCtaLink cta="calculator" className="hero-text-link" href="/macro-calculator">
                   Get your targets free — no sign-up <span aria-hidden>→</span>
                 </HomeCtaLink>
+                <HomeCtaLink cta="app_store_hero" className="hero-text-link" href={APP_STORE_URL}>
+                  Get the iPhone app <span aria-hidden>→</span>
+                </HomeCtaLink>
               </div>
               <div className="hero-trust">
                 <span className="seal" aria-hidden>
@@ -575,6 +579,12 @@ export default async function LandingPage() {
                 Start free trial <ArrowRight className="h-[18px] w-[18px]" aria-hidden />
               </HomeCtaLink>
               <p className="small-print">
+                On iPhone?{" "}
+                <HomeCtaLink cta="app_store_footer" href={APP_STORE_URL}>
+                  Get BiteSync on the App Store
+                </HomeCtaLink>
+              </p>
+              <p className="small-print">
                 Private by default — no ads, data never sold. <Link href="/privacy">Privacy policy</Link>
               </p>
             </div>
@@ -609,6 +619,7 @@ export default async function LandingPage() {
             <span>© {new Date().getFullYear()} BiteSync</span>
             <span className="flex flex-wrap gap-x-5 gap-y-2">
               <Link href="/macro-calculator">Macro calculator</Link>
+              <a href={APP_STORE_URL}>iPhone app</a>
               <Link href="/privacy">Privacy policy</Link>
               <Link href="/terms">Terms</Link>
               <a href={supportMailto()}>Help: {SUPPORT_EMAIL}</a>
