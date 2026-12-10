@@ -13,6 +13,7 @@ import {
   Package,
   ShieldCheck,
   ShoppingBasket,
+  Smartphone,
   Sparkles,
   Target,
   X,
@@ -297,14 +298,16 @@ export default async function LandingPage() {
                 <HomeCtaLink cta="hero" className="btn btn-primary" href="/signup">
                   Plan my week — {TRIAL_DAYS} days free <ArrowRight className="h-[18px] w-[18px]" aria-hidden />
                 </HomeCtaLink>
+                {/* A full button, not a text link: the text version sat under the
+                    calculator link and was easy to miss on a phone. */}
+                <HomeCtaLink cta="app_store_hero" className="btn btn-outline" href={APP_STORE_URL}>
+                  <Smartphone className="h-[18px] w-[18px]" aria-hidden /> Get the iPhone app
+                </HomeCtaLink>
                 {/* Visitors from AI answers are often still comparing apps: give
                     them a step that needs no account. The calculator hands its
                     answers to setup (lib/onboarding/setupDefaults.ts). */}
                 <HomeCtaLink cta="calculator" className="hero-text-link" href="/macro-calculator">
                   Get your targets free — no sign-up <span aria-hidden>→</span>
-                </HomeCtaLink>
-                <HomeCtaLink cta="app_store_hero" className="hero-text-link" href={APP_STORE_URL}>
-                  Get the iPhone app <span aria-hidden>→</span>
                 </HomeCtaLink>
               </div>
               <div className="hero-trust">
