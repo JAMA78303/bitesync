@@ -5,6 +5,10 @@
  * dropped on both sides rather than stored.
  */
 export const APP_EVENT_NAMES = [
+  // Homepage to sign-up (no account yet, so no user id)
+  "home_cta_clicked",
+  "signup_viewed",
+  "signup_submitted",
   // First run and weekly planning
   "first_run_step_viewed",
   "first_run_completed",

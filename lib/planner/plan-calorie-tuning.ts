@@ -220,6 +220,43 @@ function weekUsageFromRows(rows: PlanCalorieRow[]): Map<string, number> {
   return uses;
 }
 
+/**
+ * How often the week may already have a main meal before the tuner looks
+ * elsewhere: first anything used fewer than 2 times in any slot, then fewer
+ * than 3, and only then anything at all.
+ *
+ * The last step stays. A hard stop at 3 was tried (7 Dec 2026): simulated on
+ * the real libraries with 8+ recipes, it cut days inside the calorie band from
+ * 119 to 97 of 133 (a median 157 kcal past the band edge), mostly on 10-recipe
+ * starter libraries where one recipe is the only way into band. Hitting the
+ * target is the promise; more variety there needs more recipes.
+ */
+export const MAIN_WEEK_USE_TIERS = [2, 3, Infinity] as const;
+
+/**
+ * Main-meal candidates by slot, in the order the caller tries them, narrowed
+ * by how often the week already has each recipe (MAIN_WEEK_USE_TIERS): the
+ * first slot with a candidate in the lowest tier wins.
+ *
+ * The tuner used to settle each slot on its own, falling back to every
+ * candidate as soon as the fresh ones ran out. Dinner is tried first, so it
+ * went straight back to the lightest dinner without looking at a less-used
+ * lunch or breakfast: Turkey Sweet Potato Bowl went into 6 of 7 dinners on a
+ * 16-recipe library (7 Dec 2026).
+ */
+export function pickMainSlotByWeekUses<T extends { id: string }>(
+  bySlot: Array<{ idx: number; candidates: T[] }>,
+  uses: Map<string, number>,
+): { idx: number; candidates: T[] } | null {
+  for (const limit of MAIN_WEEK_USE_TIERS) {
+    for (const slot of bySlot) {
+      const within = slot.candidates.filter((c) => (uses.get(c.id) ?? 0) < limit);
+      if (within.length) return { idx: slot.idx, candidates: within };
+    }
+  }
+  return null;
+}
+
 /** Prefer candidates not yet used twice this week; fall back when none remain. */
 function preferLeastUsed<T extends { id: string }>(
   candidates: T[],
@@ -346,6 +383,7 @@ function swapMainMealForProtein(
   const usedOnDay = new Set(rows.filter((r) => r.day_of_week === day && r.recipe_id).map((r) => r.recipe_id));
   const currentTotal = dayCaloriesFromRows(rows, day, calById);
 
+  const bySlot: Array<{ idx: number; candidates: PlanRecipeMeta[] }> = [];
   for (const mealType of mealOrder) {
     const idx = rows.findIndex((r) => r.day_of_week === day && r.meal_type === mealType);
     if (idx < 0) continue;
@@ -361,18 +399,20 @@ function swapMainMealForProtein(
       const newTotal = currentTotal - currentCal + r.calories;
       return newTotal >= bandMin && newTotal <= bandMax;
     });
-    if (!candidates.length) continue;
-
-    const viable = preferLeastUsed(candidates, weekUsageFromRows(rows));
-    viable.sort((a, b) => b.protein - a.protein || b.calories - a.calories);
-    const pick = viable[0]!;
-    rows[idx] = { ...rows[idx]!, recipe_id: pick.id };
-    console.warn(
-      `[tune] day ${day} ${mealType}: protein swap to "${pick.name}" (${Math.round(pick.protein * 10) / 10}g P, ${Math.round(pick.calories)} kcal)`,
-    );
-    return true;
+    if (candidates.length) bySlot.push({ idx, candidates });
   }
-  return false;
+
+  const chosen = pickMainSlotByWeekUses(bySlot, weekUsageFromRows(rows));
+  if (!chosen) return false;
+  const viable = chosen.candidates;
+  viable.sort((a, b) => b.protein - a.protein || b.calories - a.calories);
+  const pick = viable[0]!;
+  const mealType = rows[chosen.idx]!.meal_type;
+  rows[chosen.idx] = { ...rows[chosen.idx]!, recipe_id: pick.id };
+  console.warn(
+    `[tune] day ${day} ${mealType}: protein swap to "${pick.name}" (${Math.round(pick.protein * 10) / 10}g P, ${Math.round(pick.calories)} kcal)`,
+  );
+  return true;
 }
 
 function swapSnackForProtein(
@@ -445,6 +485,7 @@ function swapMainMealForCalories(
       : 0;
   const proteinFloor = opts?.proteinFloor ?? 0;
 
+  const bySlot: Array<{ idx: number; candidates: PlanRecipeMeta[] }> = [];
   for (const mealType of mealOrder) {
     const idx = rows.findIndex((r) => r.day_of_week === day && r.meal_type === mealType);
     if (idx < 0) continue;
@@ -467,28 +508,31 @@ function swapMainMealForCalories(
       }
       return true;
     });
-    if (!candidates.length) continue;
-
-    const viable = preferLeastUsed(candidates, weekUsageFromRows(rows));
-    if (direction === "up") {
-      viable.sort((a, b) => b.calories - a.calories);
-    } else {
-      viable.sort(
-        (a, b) =>
-          a.calories - b.calories ||
-          b.protein - a.protein ||
-          (opts?.proById?.get(b.id) ?? 0) - (opts?.proById?.get(a.id) ?? 0),
-      );
-    }
-    const pick = viable[0]!;
-    rows[idx] = { ...rows[idx]!, recipe_id: pick.id };
-    console.warn(
-      `[tune] day ${day} ${mealType}: swapped to "${pick.name}" (${Math.round(pick.calories)} kcal), ` +
-        `day ~${Math.round(currentTotal - currentCal + pick.calories)} kcal`,
-    );
-    return true;
+    if (candidates.length) bySlot.push({ idx, candidates });
   }
-  return false;
+
+  const chosen = pickMainSlotByWeekUses(bySlot, weekUsageFromRows(rows));
+  if (!chosen) return false;
+  const viable = chosen.candidates;
+  if (direction === "up") {
+    viable.sort((a, b) => b.calories - a.calories);
+  } else {
+    viable.sort(
+      (a, b) =>
+        a.calories - b.calories ||
+        b.protein - a.protein ||
+        (opts?.proById?.get(b.id) ?? 0) - (opts?.proById?.get(a.id) ?? 0),
+    );
+  }
+  const pick = viable[0]!;
+  const mealType = rows[chosen.idx]!.meal_type;
+  const currentCal = calById.get(rows[chosen.idx]!.recipe_id) ?? 0;
+  rows[chosen.idx] = { ...rows[chosen.idx]!, recipe_id: pick.id };
+  console.warn(
+    `[tune] day ${day} ${mealType}: swapped to "${pick.name}" (${Math.round(pick.calories)} kcal), ` +
+      `day ~${Math.round(currentTotal - currentCal + pick.calories)} kcal`,
+  );
+  return true;
 }
 
 

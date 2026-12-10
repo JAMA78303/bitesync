@@ -6,6 +6,7 @@ function assert(cond: boolean, msg: string): void {
 
 assert(isAppEventName("week_generated"), "a listed event is accepted");
 assert(isAppEventName("photo_log_saved"), "photo logging events are listed");
+assert(isAppEventName("home_cta_clicked") && isAppEventName("signup_viewed") && isAppEventName("signup_submitted"), "homepage to sign-up events are listed");
 assert(!isAppEventName("drop_table"), "an unlisted name is rejected");
 assert(!isAppEventName(42), "a non-string name is rejected");
 

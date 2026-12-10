@@ -191,6 +191,10 @@ export async function swapPlannedMeal(
     for (const target of targets) {
       const week = entries.filter((e) => e.meal_plan_id === target.meal_plan_id);
       const day = week.filter((e) => e.day_of_week === target.day_of_week && e.id !== target.id && !e.skipped_at);
+      const nearbyDayRecipeIds = week
+        .filter((e) => Math.abs(e.day_of_week - target.day_of_week) === 1 && !e.skipped_at)
+        .map((e) => e.recipe_id)
+        .filter((id): id is string => Boolean(id));
       const weekUseCount = new Map<string, number>();
       for (const e of week) {
         if (e.recipe_id) weekUseCount.set(e.recipe_id, (weekUseCount.get(e.recipe_id) ?? 0) + 1);
@@ -208,6 +212,7 @@ export async function swapPlannedMeal(
         dayOtherProtein: day.reduce((sum, e) => sum + (e.recipe_id ? (byId.get(e.recipe_id)?.protein ?? 0) : 0), 0),
         dayRecipeIds: day.map((e) => e.recipe_id).filter((id): id is string => Boolean(id)),
         weekUseCount,
+        nearbyDayRecipeIds,
         dailyCalorieTarget,
         dailyProteinTarget,
         skipRecipeIds: target.id === entry.id ? options.skipRecipeIds : undefined,
