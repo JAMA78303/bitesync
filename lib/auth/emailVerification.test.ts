@@ -1,5 +1,6 @@
 import {
   EXISTING_ACCOUNT_MESSAGE,
+  friendlyCodeError,
   friendlyConfirmationError,
   isAuthUserAlreadyRegisteredError,
   isDuplicateSignUpResponse,
@@ -7,6 +8,7 @@ import {
   isEmailNotConfirmedAuthError,
   isAllowedWithoutEmailConfirmation,
   isConfirmationEmailSendError,
+  normalizeConfirmationCode,
   signupErrorMessage,
 } from "@/lib/auth/emailVerification";
 
@@ -64,3 +66,19 @@ assert(EXISTING_ACCOUNT_MESSAGE.includes("Log in"), "existing account message po
 }
 
 console.log("emailVerification.test.ts: all assertions passed");
+
+// --- 6-digit confirmation code ---
+assert(normalizeConfirmationCode("123456") === "123456", "plain code");
+assert(normalizeConfirmationCode(" 123 456 ") === "123456", "code with spaces");
+assert(normalizeConfirmationCode("123-456") === "123456", "code with a dash");
+assert(normalizeConfirmationCode("12345678") === "12345678", "8-digit code if Supabase is set to 8");
+assert(normalizeConfirmationCode("12345") === null, "too short");
+assert(normalizeConfirmationCode("12345a") === null, "letters rejected");
+assert(normalizeConfirmationCode("") === null, "empty rejected");
+assert(
+  friendlyCodeError({ code: "otp_expired", message: "Token has expired or is invalid" }).includes("wrong or has expired"),
+  "expired or wrong code",
+);
+assert(friendlyCodeError({ status: 429, message: "rate limited" }).includes("Too many tries"), "rate limit");
+assert(friendlyCodeError({ message: "network down" }).includes("couldn't check"), "fallback");
+console.log("confirmation code tests passed");

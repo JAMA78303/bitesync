@@ -32,6 +32,8 @@ export const APP_EVENT_NAMES = [
   "purchase_restored",
   // App Store
   "rate_app_opened",
+  // Email confirmation: props.method "code" (typed) or "link" (tapped)
+  "email_confirmed",
   // Snap a meal
   "photo_log_started",
   "photo_log_result",

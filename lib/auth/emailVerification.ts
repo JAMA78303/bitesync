@@ -94,9 +94,36 @@ export function isEmailNotConfirmedAuthError(message: string): boolean {
 export function friendlyConfirmationError(message: string): string {
   const lower = message.toLowerCase();
   if (/expired|invalid.*otp|invalid.*link|already.*used/.test(lower)) {
-    return "That confirmation link has expired or was already used. Request a new one below.";
+    return "That confirmation link has expired or was already used. Type the code from your newest email, or send a new one below.";
   }
-  return "We couldn't confirm your email. Request a new confirmation link below.";
+  return "We couldn't confirm your email. Type the code from the email, or send a new one below.";
+}
+
+/**
+ * The code from the "Confirm signup" email ({{ .Token }} in the Supabase
+ * template), as typed or pasted: "123 456", "123-456" and "123456" all count.
+ * Supabase sends 6 digits by default and allows up to 10 (Auth → Email OTP
+ * length), so accept 6–10 rather than break if that setting changes.
+ */
+export function normalizeConfirmationCode(raw: string): string | null {
+  const digits = raw.replace(/[\s-]/g, "");
+  return /^\d{6,10}$/.test(digits) ? digits : null;
+}
+
+/**
+ * Why typing a code beats the link in the iPhone app: the link opens Safari,
+ * which confirms the account there and leaves the app on this page, signed
+ * out (see signup-funnel notes, Dec 2026). verifyOtp with the code signs the
+ * person in wherever they typed it.
+ */
+export function friendlyCodeError(error: AuthLikeError): string {
+  if (error.code === "over_request_rate_limit" || error.status === 429) {
+    return "Too many tries in a short time. Wait a few minutes, then try again.";
+  }
+  if (error.code === "otp_expired" || /expired|invalid/i.test(error.message ?? "")) {
+    return "That code is wrong or has expired. Check it against your newest email, or send a new code below.";
+  }
+  return "We couldn't check that code. Try again, or send a new code below.";
 }
 
 export const VERIFY_EMAIL_PATH = "/verify-email";
