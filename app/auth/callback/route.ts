@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { recordAppEvent } from "@/lib/analytics/recordAppEvent";
 import {
   friendlyConfirmationError,
   isEmailConfirmed,
 } from "@/lib/auth/emailVerification";
+import { isNativeAppUserAgent } from "@/lib/native/app";
 
 type PendingCookie = {
   name: string;
@@ -127,7 +129,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (tokenHash && type) {
-    const { error } = await supabase.auth.verifyOtp({
+    const { data, error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
       type: type as
         | "signup"
@@ -138,6 +140,15 @@ export async function GET(request: NextRequest) {
     });
     if (error) {
       return redirectVerify(error.message);
+    }
+    if (!isRecovery && (type === "email" || type === "signup")) {
+      // Compared with method "code" from the verify-email page.
+      await recordAppEvent({
+        name: "email_confirmed",
+        props: { method: "link" },
+        userId: data.user?.id ?? null,
+        platform: isNativeAppUserAgent(request.headers.get("user-agent")) ? "ios" : "web",
+      });
     }
     return postAuthRedirect();
   }
