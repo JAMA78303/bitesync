@@ -3,6 +3,7 @@ import { DM_Sans, Manrope } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Analytics } from "@vercel/analytics/next";
 import { ThemeSync } from "@/components/shared/ThemeSync";
+import { APP_STORE_ID } from "@/lib/appStore";
 import { TRIAL_DAYS } from "@/lib/billing/access";
 import "./globals.css";
 
@@ -67,6 +68,9 @@ export const metadata: Metadata = {
  },
  /** File-based icons in `app/` (favicon.ico, icon.png, apple-icon.png). Extra PNG sizes in `public/`. */
  manifest: "/manifest.webmanifest",
+ // iPhone Safari shows Apple's own "BiteSync: Open / Get" banner. Safari only:
+ // the app itself, X's in-app browser and other browsers ignore it.
+ itunes: { appId: APP_STORE_ID },
  // Prove ownership to Google Search Console and Bing Webmaster Tools
  // (property https://bitesync.io/ in both). Public by design and tied to no
  // personal detail; removing one un-verifies the site with that engine.

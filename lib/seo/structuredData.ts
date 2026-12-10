@@ -1,3 +1,4 @@
+import { APP_STORE_URL } from "@/lib/appStore";
 import {
   PRICE_CURRENCY,
   PRO_ANNUAL_AMOUNT,
@@ -29,7 +30,7 @@ const WEBSITE_ID = `${BASE}/#website`;
  * engines which "BiteSync" this is: bitesync.net and bitesync.co are
  * unrelated products. Add each one as it goes live.
  */
-const SAME_AS: string[] = ["https://www.tiktok.com/@bitesync.io"];
+const SAME_AS: string[] = ["https://www.tiktok.com/@bitesync.io", APP_STORE_URL];
 
 /** The organisation by reference, so every page points at one node. */
 const ORG_REF = { "@type": "Organization", "@id": ORG_ID, name: "BiteSync", url: BASE } as const;
@@ -71,7 +72,8 @@ export function softwareApplicationSchema() {
     url: BASE,
     applicationCategory: "HealthApplication",
     applicationSubCategory: "Meal planning",
-    operatingSystem: "Web browser (iOS, Android, desktop)",
+    operatingSystem: "iOS app; web browser (iOS, Android, desktop)",
+    downloadUrl: APP_STORE_URL,
     description:
       "Weekly meal planner that builds a week to your calorie and macro targets, " +
       "calculates nutrition from your ingredients, and generates one merged grocery " +

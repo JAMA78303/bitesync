@@ -10,7 +10,7 @@ import { SUPPORT_EMAIL } from "@/lib/support";
 export const FAQ_ITEMS = [
  {
  q:"Does BiteSync work on my phone?",
- a:"Yes. BiteSync is a web app that works on any device including iPhone and Android. No download needed.",
+ a:"Yes. On iPhone there's the BiteSync app on the App Store (not currently offered in EU countries). On Android or any other phone, BiteSync runs in your web browser with nothing to install. It's the same account everywhere, so your plans and lists follow you.",
  },
  // The next three answer what an AI assistant said it couldn't confirm when
  // asked for the best macro meal planner: automatic generation, how closely
