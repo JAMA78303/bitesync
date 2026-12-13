@@ -30,8 +30,10 @@ export const APP_EVENT_NAMES = [
   "purchase_started",
   "purchase_completed",
   "purchase_restored",
-  // App Store
+  // App Store: the Settings row, and Apple's rating prompt requested from
+  // Today (lib/native/reviewPrompt.ts; iOS may not show it)
   "rate_app_opened",
+  "review_prompt_requested",
   // Email confirmation: props.method "code" (typed) or "link" (tapped)
   "email_confirmed",
   // Snap a meal

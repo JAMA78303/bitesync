@@ -51,6 +51,14 @@ export function trackRateAppOpened(placement: "settings") {
   sendAppEvent("rate_app_opened", { placement });
 }
 
+/**
+ * Apple's rating prompt was requested in the iPhone app. iOS decides whether it
+ * appears, so this counts requests, not prompts seen.
+ */
+export function trackReviewPromptRequested(daysUsed: number) {
+  sendAppEvent("review_prompt_requested", { days_used: daysUsed });
+}
+
 export function trackFirstRunCompleted() {
   sendAppEvent("first_run_completed");
 }

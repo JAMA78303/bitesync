@@ -3,6 +3,7 @@ import { FastingTodayCards, type FastingTodayInfo } from "@/components/fasting/F
 import { TrialStatusCard } from "@/components/billing/TrialStatusCard";
 import { TodayDashboard } from "@/components/today/TodayDashboard";
 import { AutoPlannedWeekCard } from "@/components/habit/AutoPlannedWeekCard";
+import { AskForRating } from "@/components/today/AskForRating";
 import { UpcomingWeekCard } from "@/components/habit/UpcomingWeekCard";
 import { WeeklyHabitCard } from "@/components/habit/WeeklyHabitCard";
 import { WeekStatsCard } from "@/components/today/WeekStatsCard";
@@ -127,6 +128,8 @@ export default async function TodayPage({ searchParams }: Props) {
  ) : null}
  {weekDays ? <WeekStatsCard stats={summariseWeek(weekDays, targets)} /> : null}
  {canPlan ? <WeeklyHabitCard placement="today" /> : null}
+ {/* iPhone app only: Apple's rating prompt on the third day with meals planned. */}
+ {meals.length > 0 ? <AskForRating /> : null}
  </>
  }
  />
