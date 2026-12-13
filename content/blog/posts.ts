@@ -1,8 +1,18 @@
 import type { ComponentType } from "react";
 
 export type PostMeta = {
+  /** The headline on the page. */
   title: string;
-  /** One or two sentences; becomes the meta description and the index blurb. */
+  /**
+   * Optional shorter title for search results, when `title` is too long for
+   * them: Bing and Google cut titles at about 60–70 characters. See
+   * searchResultTitle in app/blog/[slug]/page.tsx.
+   */
+  seoTitle?: string;
+  /**
+   * One or two sentences; becomes the meta description and the index blurb.
+   * Keep it under 160 characters, or search results cut it off.
+   */
   description: string;
   category: string;
   /** ISO date. Answer engines weight recency; keep dateModified honest. */

@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isPostSlug(slug)) return {};
   const { meta } = await loadPost(slug);
   return {
-    title: meta.title,
+    title: searchResultTitle(meta),
     description: meta.description,
     alternates: { canonical: `https://bitesync.io/blog/${slug}` },
     // A page's own openGraph replaces the root one rather than merging, so
@@ -40,6 +40,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     twitter: { card: "summary_large_image", title: meta.title, description: meta.description },
   };
+}
+
+/**
+ * The <title> search engines show: the shorter seoTitle when a post has one,
+ * and " | BiteSync" added (by the root layout's template) only when the title
+ * doesn't already say BiteSync. Link previews keep the full headline.
+ */
+function searchResultTitle(meta: { title: string; seoTitle?: string }): Metadata["title"] {
+  const title = meta.seoTitle ?? meta.title;
+  return /bitesync/i.test(title) ? { absolute: title } : title;
 }
 
 function formatDate(iso: string): string {
