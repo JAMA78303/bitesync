@@ -19,6 +19,11 @@ class AppViewController: CAPBridgeViewController {
     /// Never covered for longer than this, whatever the page is doing.
     private let longestWait: TimeInterval = 30
 
+    /// Plugins that live in this app rather than in a package.
+    override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(ReviewPromptPlugin())
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad() // starts loading the site
 
