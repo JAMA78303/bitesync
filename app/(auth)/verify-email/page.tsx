@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { Logo } from "@/components/shared/Logo";
@@ -12,6 +13,12 @@ import { isNativeAppUserAgent } from "@/lib/native/app";
 import { createClient } from "@/lib/supabase/server";
 import { ds } from "@/lib/ui/classes";
 import { redirect } from "next/navigation";
+
+// Nothing here for search results or answer engines to quote.
+export const metadata: Metadata = {
+  title: "Confirm your email",
+  robots: { index: false, follow: true },
+};
 
 export default async function VerifyEmailPage({
   searchParams,
