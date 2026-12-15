@@ -67,6 +67,7 @@ export const POST_SLUGS = [
   "how-much-salt-per-day",
   "protein-for-strength-training",
   "high-protein-meal-plan",
+  "bitesync-vs-lifesum",
 ] as const;
 
 export type PostSlug = (typeof POST_SLUGS)[number];
