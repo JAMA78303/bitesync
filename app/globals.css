@@ -294,6 +294,18 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+/* iPhone and iPad zoom the page in when you focus a field with text under 16px,
+   and it stays zoomed after the field closes, on every screen until a full reload.
+   16px fields stop that and leave pinch-zoom alone. Only WebKit on iOS supports
+   -webkit-touch-callout. The 6-digit code field is already larger (text-2xl). */
+@supports (-webkit-touch-callout: none) {
+  input:not(.text-2xl),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 html[data-theme="light"],
 html[data-theme="light"] body {
   background-color: var(--surface-page) !important;
