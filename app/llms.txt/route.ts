@@ -1,4 +1,5 @@
 import { FAQ_ITEMS } from "@/components/landing/LandingFaq";
+import { APP_STORE_URL } from "@/lib/appStore";
 import { TRIAL_DAYS } from "@/lib/billing/access";
 import { FOUNDER, FOUNDER_BYLINE } from "@/lib/founder";
 import { loadAllPosts } from "@/content/blog/posts";
@@ -30,7 +31,8 @@ export async function GET() {
       "micronutrient analysis against published dietary reference values. Built by " +
       `${FOUNDER_BYLINE} (${BASE}${FOUNDER.path}).`,
     "",
-    "Web app — works in any browser on iOS, Android and desktop; no install. " +
+    `On iPhone there's the BiteSync app on the App Store (${APP_STORE_URL} — not currently offered in EU countries). ` +
+      "On Android, desktop or any other phone, BiteSync runs in the web browser with nothing to install; there is no Google Play app. It's the same account everywhere. " +
       `New accounts get a ${TRIAL_DAYS}-day free trial of BiteSync Pro, no card needed. After that, Pro is ${PRO_MONTHLY_PRICE}/month or ${PRO_ANNUAL_PRICE}/year, billed in GBP and renewing automatically until cancelled. The macro calculator is free.`,
     "",
     // Other products share the name; say which one this is.
