@@ -1143,6 +1143,9 @@
   border-radius: 18px;
   background: var(--lp-surface);
 }
+.lp .quote-card + .quote-card {
+  margin-top: 14px;
+}
 .lp .quote-card blockquote {
   font: 500 19px/1.55 var(--font-manrope), sans-serif;
   letter-spacing: -0.2px;

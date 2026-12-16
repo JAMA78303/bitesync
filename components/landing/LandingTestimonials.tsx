@@ -20,6 +20,11 @@ export const TESTIMONIALS: Testimonial[] = [
       "I've been using BiteSync and it's been a game changer. I've already been on a weight loss journey and this has helped me stay on top of it.",
     name: "Joe",
   },
+  {
+    quote:
+      "Excellent app that's helped me plan my meals better! It's made hitting my goals feel effortless.",
+    name: "Nada",
+  },
 ];
 
 export function LandingTestimonials() {
