@@ -267,7 +267,6 @@ export default async function LandingPage() {
   // most with search engines, and these are the pages that answer "best app
   // for X" and "alternative to X".
   const comparisonPosts = allPosts.filter((post) => post.category === "Comparisons");
-  const quote = TESTIMONIALS[0];
 
   return (
     <div className={`lp ${newsreader.variable}`}>
@@ -458,19 +457,21 @@ export default async function LandingPage() {
                   </div>
                 </div>
               </div>
-              {quote ? (
+              {TESTIMONIALS.length ? (
                 <div>
                   <p className="quote-label">From people using it</p>
-                  <figure className="quote-card">
-                    <blockquote>“{quote.quote}”</blockquote>
-                    <figcaption>
-                      <span className="avatar" aria-hidden>
-                        {quote.name.charAt(0)}
-                      </span>
-                      {quote.name}
-                      {quote.context ? `, ${quote.context}` : null}
-                    </figcaption>
-                  </figure>
+                  {TESTIMONIALS.map((quote) => (
+                    <figure className="quote-card" key={quote.name + quote.quote.slice(0, 24)}>
+                      <blockquote>“{quote.quote}”</blockquote>
+                      <figcaption>
+                        <span className="avatar" aria-hidden>
+                          {quote.name.charAt(0)}
+                        </span>
+                        {quote.name}
+                        {quote.context ? `, ${quote.context}` : null}
+                      </figcaption>
+                    </figure>
+                  ))}
                 </div>
               ) : null}
             </div>
