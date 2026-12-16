@@ -10,7 +10,6 @@ import {
   type CoFIDMatchKind,
 } from "@/lib/nutrition/cofidMatch";
 import { fillCofidEnergyGap } from "@/lib/nutrition/cofidEnergyGaps";
-import { correctCofidRow } from "@/lib/nutrition/cofidCorrections";
 import { everydayCofidCode, foodMissedByMatch } from "@/lib/nutrition/everydayNames";
 import { worldFoodName } from "@/lib/nutrition/world-foods";
 
@@ -156,7 +155,7 @@ function overrideLookupKeys(name: string): string[] {
 
 function rowToNutrition(row: CofidDbRow, matched_by: CoFIDMatchKind): CoFIDNutrition {
   // Rows CoFID lists without an energy figure would otherwise cost 0 kcal.
-  return { ...fillCofidEnergyGap(correctCofidRow(row)), matched_by };
+  return { ...fillCofidEnergyGap(row), matched_by };
 }
 
 async function getOverrideFoodCode(normalised: string): Promise<string | null> {
@@ -207,6 +206,11 @@ type CofidCandidateRow = Pick<CofidDbRow, "food_code" | "food_name" | "food_grou
 
 const COFID_CANDIDATE_SELECT = "food_code,food_name,food_group";
 
+/**
+ * Each query is ordered by id. Ties go to the first row, and without an order
+ * Postgres returns rows however they are stored: updating the table once turned
+ * "raspberries" into "Raspberries, stewed with sugar".
+ */
 async function collectCofidCandidates(
   supabase: SupabaseClient,
   normalised: string,
@@ -224,7 +228,22 @@ async function collectCofidCandidates(
         .from("cofid_foods")
         .select(COFID_CANDIDATE_SELECT)
         .ilike("food_name", `%${normalised}%`)
+        .order("id")
         .limit(35)
+        .then(({ data }) => ({ kind: "partial" as const, data })),
+    ),
+  );
+
+  // CoFID's own whole name. "Salt" is one of more than 35 rows containing the
+  // word, so the query above can miss it and "Butter, salted" won.
+  pending.push(
+    Promise.resolve(
+      supabase
+        .from("cofid_foods")
+        .select(COFID_CANDIDATE_SELECT)
+        .in("food_name", variants.map((v) => v.charAt(0).toUpperCase() + v.slice(1)))
+        .order("id")
+        .limit(5)
         .then(({ data }) => ({ kind: "partial" as const, data })),
     ),
   );
@@ -236,6 +255,7 @@ async function collectCofidCandidates(
           .from("cofid_foods")
           .select(COFID_CANDIDATE_SELECT)
           .ilike("food_name", `${variant},%`)
+          .order("id")
           .limit(20)
           .then(({ data }) => ({ kind: "partial" as const, data })),
       ),
@@ -253,6 +273,7 @@ async function collectCofidCandidates(
           .from("cofid_foods")
           .select(COFID_CANDIDATE_SELECT)
           .textSearch("search_vector", ftsQuery, { type: "websearch", config: "english" })
+          .order("id")
           .limit(20)
           .then(({ data }) => ({ kind: "fulltext" as const, data })),
       ),
@@ -269,6 +290,7 @@ async function collectCofidCandidates(
               .from("cofid_foods")
               .select(COFID_CANDIDATE_SELECT)
               .ilike("food_name", `${variant},%`)
+              .order("id")
               .limit(10)
               .then(({ data }) => ({ kind: "partial" as const, data })),
           ),
@@ -288,6 +310,7 @@ async function collectCofidCandidates(
           .from("cofid_foods")
           .select(COFID_CANDIDATE_SELECT)
           .or('food_name.ilike."Sauce,%",food_name.ilike."Sauces,%"')
+          .order("id")
           .limit(40)
           .then(({ data }) => ({ kind: "partial" as const, data })),
       ),

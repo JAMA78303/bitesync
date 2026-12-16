@@ -19,6 +19,7 @@ import {
   queryRequestsRawDry,
 } from "@/lib/nutrition/cofidMatch";
 import { lookupNutrition } from "@/lib/nutrition/lookup";
+import { everydayCofidCode } from "@/lib/nutrition/everydayNames";
 import { rawWeightYield } from "@/lib/nutrition/microProfile";
 import type { NutritionLookupEntry } from "@/types";
 import { estimateNutritionWithAI } from "@/lib/nutrition/estimateWithAI";
@@ -127,6 +128,8 @@ function shouldPreferLocalOverCofidMismatch(
   localEntry: NutritionLookupEntry | null,
 ): boolean {
   if (!localEntry || isIncomplete(localEntry)) return false;
+  // The row was chosen by hand for this name ("2% fat turkey mince").
+  if (everydayCofidCode(query)) return false;
   const name = cofid.food_name;
 
   if (isMinceMismatch(query, name) && localNameMatchesQuery(localEntry.name, query)) {
