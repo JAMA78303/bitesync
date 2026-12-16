@@ -715,9 +715,12 @@ const FAT_ADDED_QUERY_PATTERN =
 const MEAT_FISH_QUERY_PATTERN =
   /\b(chicken|turkey|beef|steak|pork|lamb|mince|salmon|cod|haddock|tuna|prawns?|mackerel|trout|sea ?bass|sardines?|bacon|sausages?|gammon|duck|venison|fillets?|thighs?|breasts?|drumsticks?|wings?|chops?|loin|ham)\b/;
 
-/** A query that names its own preparation is asking for that form. */
+/**
+ * A query that names its own preparation is asking for that form. "Raw" is not
+ * one: raw is what a bare name already means ("raw chicken" took chicken skin).
+ */
 const QUERY_NAMES_PREP_PATTERN =
-  /\b(raw|cooked|grilled|roast|roasted|fried|smoked|canned|tinned|cured|dried|poached|boiled|baked|stewed|casseroled|barbecued|steamed|jerky|rotisserie|deli|purchased cooked|pre-?cooked|leftover)\b/;
+  /\b(cooked|grilled|roast|roasted|fried|smoked|canned|tinned|cured|dried|poached|boiled|baked|stewed|casseroled|barbecued|steamed|jerky|rotisserie|deli|purchased cooked|pre-?cooked|leftover)\b/;
 
 const ROW_COOKED_PREP_PATTERN =
   /\b(grilled|roasted|roast|fried|stewed|casseroled|microwaved|poached|boiled|baked|barbecued|steamed|stir-fried|braised|cooked)\b/;

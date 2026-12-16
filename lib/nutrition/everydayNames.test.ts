@@ -1,7 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { correctCofidRow } from "@/lib/nutrition/cofidCorrections";
-import { isBareMeatOrFishQuery, isCookedMeatRow } from "@/lib/nutrition/cofidMatch";
+import { isBareMeatOrFishQuery, isCookedMeatRow, pickBestCofidCandidate } from "@/lib/nutrition/cofidMatch";
 import { ingredientGrams } from "@/lib/nutrition/convert";
 import { EVERYDAY_COFID_ROWS, everydayCofidCode, toUkFoodWords } from "@/lib/nutrition/everydayNames";
 import { lookupNutrition } from "@/lib/nutrition/lookup";
@@ -106,12 +105,12 @@ assert(matchPieceWeight("pineapple")?.grams !== matchPieceWeight("apple")?.grams
 eq(matchPieceWeight("black peppercorns"), null, "a peppercorn is not a pepper");
 eq(ingredientGrams(1, "pinch", null, "salt"), 0.4, "a pinch has a weight");
 
-// CoFID's two 13-669 rows: watercress gets its own figures back, and nothing else changes.
-const cress = correctCofidRow({ food_code: "13-669", food_name: "Watercress, raw", calcium_mg: 24, vitamin_c_mg: null as number | null });
-eq(cress.calcium_mg, 138, "watercress calcium");
-eq(cress.vitamin_c_mg, 62, "watercress vitamin C");
-const other = { food_code: "13-517", food_name: "Tomatoes, standard, raw", calcium_mg: 8 };
-eq(correctCofidRow(other), other, "other rows are returned as they are");
+// "Raw" says what a bare meat name already means. "Raw chicken" took chicken skin, 474 kcal.
+assert(isBareMeatOrFishQuery("raw chicken breast"), "raw chicken breast is a bare name");
+eq(pickBestCofidCandidate("raw chicken", [
+  { food_code: "18-292", food_name: "Chicken, skin, raw", food_group: "MCA", matchKind: "fulltext" },
+  { food_code: "18-488", food_name: "Chicken, meat, average, raw", food_group: "MCA", matchKind: "fulltext" },
+])?.food_code, "18-488", "raw chicken is meat");
 
 const names = EVERYDAY_COFID_ROWS.reduce((n, r) => n + r.names.length, 0);
 console.log(`everydayNames.test.ts: ${names} names for ${EVERYDAY_COFID_ROWS.length} CoFID rows, ${WORLD_FOODS.length} foods CoFID lacks`);

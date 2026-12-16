@@ -688,6 +688,12 @@ export const WORLD_FOODS: readonly WorldFood[] = [
     source: "Iceland Cooked Seafood Mix label (0630128635015)",
     per_100g: row(88, 15.1, 3.8, 1.4, 0.1, 0.2, 197, 0.4),
   },
+  {
+    name: "12% fat beef mince",
+    aliases: ["beef mince 12% fat", "12% beef mince", "beef mince 12%", "lean beef mince 12% fat", "10% fat beef mince", "beef mince 10% fat", "10% beef mince", "beef mince 10%", "90% lean beef mince"],
+    source: "Marks & Spencer British beef 12% fat mince label (00778985). Took ordinary mince, 225 kcal",
+    per_100g: row(183, 19.6, 0, 11.6, 0, 0, 40, 4.3),
+  },
 ];
 
 const BY_NAME = new Map<string, WorldFood>();

@@ -160,10 +160,24 @@ function mergeRow(base: Partial<CofidRow>, extra: Partial<CofidRow>): Partial<Co
   return out;
 }
 
+/**
+ * CoFID 2021 gives code 13-669 to two foods, and food_code is our key. Watercress
+ * keeps it. Loading both gave watercress the aubergine's vitamins and minerals.
+ */
+const SKIPPED_ROWS = new Set(["13-669|Aubergine, flesh and skin, roasted in rapeseed oil"]);
+
 function sheetRows(wb: XLSX.WorkBook, sheetName: string): Record<string, unknown>[] {
   const sheet = wb.Sheets[sheetName];
   if (!sheet) return [];
-  return XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
+  const seen = new Set<string>();
+  return XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" }).filter((row) => {
+    const code = foodCode(row["Food Code"] ?? row[" "]);
+    if (!code) return false;
+    if (SKIPPED_ROWS.has(`${code}|${str(row["Food Name"])}`)) return false;
+    if (seen.has(code)) throw new Error(`${sheetName}: two rows have the code ${code}`);
+    seen.add(code);
+    return true;
+  });
 }
 
 function loadFromXlsx(): CofidRow[] {

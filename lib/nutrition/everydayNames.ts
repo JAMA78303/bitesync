@@ -187,6 +187,15 @@ export type EverydayRow = {
  */
 export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
   // --- Vegetables, herbs and fruit ---
+  // Several rows score the same for these, so the order they were read in decided.
+  { code: "14-375", row: "Raspberries, raw", names: ["raspberry"] },
+  { code: "14-382", row: "Cherries, flesh and skin, raw", names: ["cherry"] },
+  { code: "14-350", row: "Grapes, average", names: ["grape"] },
+  { code: "14-129", row: "Lemons, peeled, flesh only", names: ["lemon"] },
+  { code: "13-646", row: "Sweet potato, flesh only, boiled in unsalted water", names: ["sweet potato"] },
+  { code: "17-833", row: "Coffee, infusion, average", names: ["coffee", "black coffee", "filter coffee"] },
+  { code: "17-165", row: "Tea, black, infusion, average", names: ["tea", "black tea"] },
+  { code: "11-947", row: "Bread, seeded", names: ["rye bread"] },
   { code: "13-161", row: "Aubergine, raw", names: ["aubergine"] },
   { code: "13-627", row: "Courgette, raw", names: ["yellow squash", "summer squash"] },
   { code: "13-888", row: "Coriander leaves, fresh", names: ["coriander", "fresh coriander", "coriander leaves", "fresh coriander leaves"] },
@@ -336,10 +345,17 @@ export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
 
   // --- Meat and fish ---
   // Raw mini fillets are breast; there is no raw breast row, so the cooked one is used at its raw weight.
-  { code: "18-323", row: "Chicken, breast, grilled without skin, meat only", names: ["chicken breast", "chicken breast fillet", "chicken tender", "chicken tenderloin", "chicken mini fillet", "mini chicken fillet", "chicken cutlet", "grilled chicken breast", "cooked chicken breast"] },
+  { code: "18-323", row: "Chicken, breast, grilled without skin, meat only", names: ["chicken breast", "chicken breast fillet", "chicken fillet", "chicken tender", "chicken tenderloin", "chicken mini fillet", "mini chicken fillet", "chicken cutlet", "grilled chicken breast", "cooked chicken breast"] },
   { code: "18-319", row: "Chicken, thighs, casseroled, meat only, diced", names: ["skinless chicken thigh", "skinless chicken thigh fillet", "chicken thigh fillet", "skinless and boneless chicken thigh", "skinless boneless chicken thigh"] },
+  // "chicken" took corn-fed dark meat (143 kcal) and "raw chicken" took the skin (474).
+  { code: "18-488", row: "Chicken, meat, average, raw", names: ["chicken", "chicken meat", "chicken piece", "chicken chunk"] },
+  { code: "18-317", row: "Chicken, thighs, casseroled, meat and skin", names: ["chicken thigh"] },
+  { code: "18-310", row: "Chicken, drumsticks, casseroled, meat only", names: ["chicken drumstick"] },
+  { code: "18-295", row: "Chicken, wing quarter, raw, meat and skin", names: ["chicken wing"] },
+  { code: "18-356", row: "Turkey, breast, fillet, grilled, meat only", names: ["turkey breast", "turkey breast fillet", "turkey fillet"] },
+  { code: "19-020", row: "Ham, gammon joint, raw", names: ["gammon", "gammon joint", "gammon steak"] },
   { code: "18-341", row: "Chicken, whole, roasted, meat and skin", names: ["rotisserie chicken", "roast chicken", "roasted chicken", "whole roast chicken"] },
-  { code: "18-331", row: "Chicken, meat, average, roasted", names: ["cooked chicken", "leftover chicken", "shredded chicken cooked", "cooked shredded chicken", "roast chicken meat", "leftover roast chicken"] },
+  { code: "18-331", row: "Chicken, meat, average, roasted", names: ["cooked chicken", "leftover chicken", "shredded chicken cooked", "cooked shredded chicken", "shredded chicken", "roast chicken meat", "leftover roast chicken"] },
   { code: "18-349", row: "Turkey, light meat, raw", names: ["turkey breast mince", "2% fat turkey mince", "turkey mince 2%", "turkey mince 2% fat", "turkey breast mince 2% fat", "extra lean turkey mince", "99% lean turkey mince", "diced turkey breast"] },
   { code: "18-354", row: "Turkey, mince, stewed", names: ["turkey mince", "lean turkey mince", "turkey thigh mince", "93% lean turkey mince", "7% fat turkey mince"] },
   { code: "19-497", row: "Bacon rashers, back, raw", names: ["back bacon", "bacon medallion", "canadian bacon", "back bacon rasher", "unsmoked back bacon", "smoked back bacon"] },
@@ -372,6 +388,7 @@ export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
   { code: "16-372", row: "Cod, flesh only, raw", names: ["fish", "fish fillet", "white fish", "white fish fillet"] },
   { code: "12-346", row: "Cheese, Cheddar, English", names: ["cheese", "grated cheese", "hard cheese", "cheese slice", "cheddar", "cheddar cheese", "mature cheddar", "extra mature cheddar", "mild cheddar"] },
   { code: "18-469", row: "Beef, mince, raw", names: ["mince", "beef mince", "minced beef", "minced meat"] },
+  { code: "18-508", row: "Beef, mince, raw, extra lean", names: ["lean beef mince", "extra lean beef mince", "5% fat beef mince", "beef mince 5% fat", "5% beef mince", "beef mince 5%", "lean beef mince 5% fat", "5% fat lean beef mince", "93% lean beef mince", "95% lean beef mince", "96% lean beef mince"] },
   { code: "16-073", row: "Halibut, flesh only, raw", names: ["halibut", "halibut fillet", "halibut steak"] },
   { code: "13-529", row: "Sweetcorn kernels, canned in water, drained", names: ["sweetcorn", "corn", "corn kernel", "sweetcorn kernel", "tinned sweetcorn", "canned sweetcorn", "canned corn", "frozen sweetcorn", "frozen corn"] },
   { code: "13-508", row: "Sweetcorn, kernels, boiled 'on the cob' in unsalted water", names: ["corn on the cob", "corn cob", "corncob", "sweetcorn cob", "sweetcorn on the cob"] },
@@ -430,6 +447,8 @@ export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
     names: ["tuna in oil", "tuna in olive oil", "tuna in extra virgin olive oil", "tuna in sunflower oil", "tinned tuna in oil", "tinned tuna in olive oil", "tuna chunks in oil", "tuna chunks in olive oil", "tuna chunks in sunflower oil"],
   },
   // In crumbs or batter. These took the plain raw meat or fish: nuggets were 108 kcal per 100 g against 256.
+  // "fried chicken" took a fried egg ("Eggs, chicken, whole, fried").
+  { code: "18-501", row: "Chicken pieces, coated, takeaway", names: ["fried chicken", "southern fried chicken", "fried chicken piece", "kfc chicken"] },
   { code: "18-503", row: "Chicken/turkey pieces, coated, baked", names: ["chicken nugget", "chicken goujon", "chicken dipper", "popcorn chicken", "breaded chicken pieces", "breaded chicken goujons", "turkey dinosaurs", "breaded turkey"] },
   {
     code: "18-504",

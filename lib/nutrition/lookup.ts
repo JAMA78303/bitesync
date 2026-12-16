@@ -11,6 +11,7 @@ function normalizeName(value: string): string {
 
 /** Common import / recipe phrasing → canonical nutrition DB name. */
 const INGREDIENT_LOOKUP_ALIASES: Record<string, string> = {
+  mince: "beef mince",
   tortilla: "flour tortilla",
   tortillas: "flour tortilla",
   "flour tortilla": "flour tortilla",

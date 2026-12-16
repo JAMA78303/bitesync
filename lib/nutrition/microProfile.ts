@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { correctCofidRow } from "@/lib/nutrition/cofidCorrections";
 import { isBareMeatOrFishQuery, isCookedMeatRow, isPlainWaterQuery } from "@/lib/nutrition/cofidMatch";
 import { cofidFreeSugarG, sugarGramsTowardFreeSugarLimit } from "@/lib/nutrition/freeSugars";
 import { lookupNutrition } from "@/lib/nutrition/lookup";
@@ -87,14 +86,13 @@ function isAnimalRow(row: CofidMicroRow): boolean {
   return /^[BCJM]/.test(group) || (group.startsWith("O") && /butter|ghee|lard|dripping|cod liver/i.test(row.food_name));
 }
 
-export function microsFromCofidRow(ingredientName: string, rawRow: CofidMicroRow): MicroProfile {
-  const row = correctCofidRow(rawRow);
+export function microsFromCofidRow(ingredientName: string, row: CofidMicroRow): MicroProfile {
   const hand = lookupMicros(ingredientName);
   const local = lookupNutrition(ingredientName)?.per_100g ?? null;
   const plant = isPlantRow(row);
 
   const vitaminA = num(row.vitamin_a_ug) ?? hand?.vitamin_a_mcg ?? null;
-  // CoFID's retinol column isn't in the database yet. Vitamin A from plants is
+  // For the few rows CoFID gives no retinol for. Vitamin A from plants is
   // carotene, which the retinol safety limit is not about.
   const retinol = num(row.retinol_ug) ?? (vitaminA == null ? null : isAnimalRow(row) ? vitaminA : 0);
   const sodium = num(row.sodium_mg);
