@@ -12,8 +12,6 @@ import {
   isBreadcrumbCompositeMismatch,
   isFatAddedPrepMismatch,
   isMinceMismatch,
-  isBareMeatOrFishQuery,
-  isCookedMeatRow,
   isDairyFreeMismatch,
   isPlantMilkMismatch,
   isRawStapleMismatch,
@@ -21,11 +19,9 @@ import {
   queryRequestsRawDry,
 } from "@/lib/nutrition/cofidMatch";
 import { lookupNutrition } from "@/lib/nutrition/lookup";
+import { rawWeightYield } from "@/lib/nutrition/microProfile";
 import type { NutritionLookupEntry } from "@/types";
 import { estimateNutritionWithAI } from "@/lib/nutrition/estimateWithAI";
-
-/** Cooked weight ÷ raw weight for lean meat and poultry; see lookupNutritionAsync. */
-const RAW_TO_COOKED_YIELD = 0.75;
 
 export type NutritionLookupSource = "cofid" | "local" | "ai_estimated";
 
@@ -161,6 +157,13 @@ function shouldPreferLocalOverCofidMismatch(
   return false;
 }
 
+/** A pinch or a spoon of "pepper" is the seasoning; on its own the word means a sweet pepper. */
+function seasoningName(name: string, unit: string): string {
+  return /^pepper$/i.test(name) && /^(?:pinch|dash|tsp|tbsp|teaspoon|tablespoon)(?:e?s)?$/i.test(unit.trim())
+    ? "black pepper"
+    : name;
+}
+
 /**
  * Full nutrition lookup chain: CoFID → local DB → optional AI.
  * Used by recipe save, API preview, and async totals.
@@ -171,7 +174,7 @@ export async function lookupNutritionAsync(
   unit: string,
   opts?: { skipAI?: boolean },
 ): Promise<ResolvedNutrition | null> {
-  const trimmed = name.trim();
+  const trimmed = seasoningName(name.trim(), unit);
   if (trimmed.length < 2) return null;
 
   const entry = lookupNutrition(trimmed);
@@ -186,10 +189,7 @@ export async function lookupNutritionAsync(
     // water cooking removed. Apply the standard cooking yield so the figure
     // is what those 140 g become on the plate. 0.75 is the usual dietetic
     // factor for grilled or pan-cooked lean meat and poultry.
-    const costGrams =
-      isBareMeatOrFishQuery(trimmed) && isCookedMeatRow(cofid.food_name)
-        ? grams * RAW_TO_COOKED_YIELD
-        : grams;
+    const costGrams = grams * rawWeightYield(trimmed, cofid.food_name);
     const scaled = scaleNutrition(cofid, costGrams);
     const macros = cofidMacrosFromScaled(scaled);
     if (
@@ -217,6 +217,12 @@ export async function lookupNutritionAsync(
 
   if (entry && !isIncomplete(entry)) {
     return fromLocal(entry, grams);
+  }
+
+  // Bicarbonate of soda, tea and water really are 0 kcal in CoFID. Without this
+  // they went to the AI estimate, or to "no match".
+  if (cofid && cofid.kcal != null && cofid.kcal < 1) {
+    return fromCofid(scaleNutrition(cofid, grams), cofid.matched_by);
   }
 
   if (!opts?.skipAI && process.env.ANTHROPIC_API_KEY) {

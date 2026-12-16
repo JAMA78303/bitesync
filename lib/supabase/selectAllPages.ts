@@ -23,3 +23,20 @@ export async function selectAllPages<T>(
     if (!data || data.length < pageSize) return rows;
   }
 }
+
+/** Ids per request. They travel in the URL, and about 400 of them made one the server refused ("fetch failed"). */
+const ID_BATCH_SIZE = 100;
+
+/** selectAllPages for rows belonging to any number of ids, a batch of ids at a time. */
+export async function selectAllPagesForIds<T>(
+  ids: readonly string[],
+  page: (ids: string[], from: number, to: number) => PromiseLike<PageResult<T>>,
+  batchSize = ID_BATCH_SIZE,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let i = 0; i < ids.length; i += batchSize) {
+    const batch = ids.slice(i, i + batchSize);
+    rows.push(...(await selectAllPages((from, to) => page(batch, from, to))));
+  }
+  return rows;
+}

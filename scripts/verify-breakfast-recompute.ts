@@ -123,7 +123,7 @@ async function main() {
 
   const anyStale = matches.some((m) => m.storedKcal != null && m.storedKcal > 850);
   if (anyStale) {
-    console.log("\n→ Stored kcal still high. Run: npm run recompute:macros");
+    console.log("\n→ Stored kcal still high. Run: npm run recompute:macros -- --write");
     process.exitCode = 1;
   } else if (freshKcal > 850) {
     console.log("\n→ Matcher still computes ~910. Investigate CoFID banana match.");

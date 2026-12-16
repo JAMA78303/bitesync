@@ -1,5 +1,6 @@
 import type { NutritionLookupEntry } from "@/types";
 import { ALLOWED_UNITS } from "@/types";
+import { toUkFoodWords } from "@/lib/nutrition/everydayNames";
 import { lookupNutrition } from "@/lib/nutrition/lookup";
 import { matchPieceWeight } from "@/lib/nutrition/pieceWeights";
 
@@ -87,6 +88,12 @@ const STANDARD_UNIT_TO_GRAMS_PER_UNIT: Record<string, number> = {
 
 /** Count-style units with a fixed grams multiplier (not per-ingredient table). */
 const COUNT_STYLE_MULTIPLIERS: Record<string, number> = {
+  // 1/16 of a level teaspoon, which holds 6 g of salt. It had no weight, so
+  // "1 pinch salt" counted as a food we couldn't match.
+  pinch: 0.4,
+  pinches: 0.4,
+  dash: 0.4,
+  dashes: 0.4,
   handful: 40,
   handfuls: 40,
   sprig: 5,
@@ -132,7 +139,7 @@ function phraseBoundaryRegex(key: string): RegExp {
 }
 
 export function lookupPieceWeightGramsPerUnit(rawName: string): number | null {
-  const name = rawName.toLowerCase().trim();
+  const name = toUkFoodWords(rawName);
   if (!name) return null;
 
   const fromShared = matchPieceWeight(name);
@@ -293,7 +300,7 @@ const CUP_WEIGHTS_G: [RegExp, number][] = [
 
 /** Grams in one cup of this food, or null to use water's density. */
 export function gramsPerCup(rawName: string): number | null {
-  const name = rawName.toLowerCase().split(/[,(]/)[0]!.replace(/\s+/g, " ").trim();
+  const name = toUkFoodWords(rawName.split(/[,(]/)[0]!);
   if (!name) return null;
   return CUP_WEIGHTS_G.find(([pattern]) => pattern.test(name))?.[1] ?? null;
 }
@@ -417,7 +424,7 @@ export function getUnitsForIngredient(ingredientName: string): string[] {
   if (LIQUID_PATTERN.test(name)) {
     add("ml", "l", "tbsp", "tsp", "cup", "fl oz", "cl");
   } else if (SPICE_PATTERN.test(name)) {
-    add("tsp", "tbsp", "g");
+    add("tsp", "tbsp", "pinch", "g");
   } else if (/\b(garlic|onion|shallot)\b/i.test(name)) {
     add("clove", "cloves", "piece", "whole", "kg");
   } else if (/\b(bread|toast|bacon|rashers?)\b/i.test(name)) {
@@ -454,7 +461,7 @@ export function formatIngredientWeightSuffix(
 ): string | null {
   if (!shouldShowApproxWeightHint(unit)) return null;
   const grams = ingredientGrams(quantity, unit, lookupNutrition(ingredientName), ingredientName);
-  if (grams == null) return null;
+  if (grams == null || grams < 1) return null;
   if (grams >= 1000) return `(~${(grams / 1000).toFixed(1)}kg)`;
   return `(~${Math.round(grams)}g)`;
 }

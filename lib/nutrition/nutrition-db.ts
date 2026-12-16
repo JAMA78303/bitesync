@@ -1,5 +1,6 @@
 import type { NutritionLookupEntry } from "@/types";
 import { NUTRITION_DB_UK_EXPANSION } from "@/lib/nutrition/nutrition-db-uk-expansion";
+import { WORLD_FOODS } from "@/lib/nutrition/world-foods";
 import { NUTRITION_DB_UK_EXPANSION_PART2 } from "@/lib/nutrition/nutrition-db-uk-expansion-part2";
 
 function mergeNutritionEntriesUnique(
@@ -728,16 +729,18 @@ const NUTRITION_DB_CORE: NutritionLookupEntry[] = [
       saturated_fat_g: 0.1,
     },
   },
+  // USDA 173735 Beans, black, mature seeds, cooked, boiled, without salt. Carbohydrate is
+  // USDA's 23.7 g less its 8.7 g fibre.
   {
     name: "black beans",
     per_100g: {
       calories: 132,
       protein_g: 8.9,
-      carbs_g: 23.7,
+      carbs_g: 15,
       fat_g: 0.5,
       fibre_g: 8.7,
       sugar_g: 0.3,
-      sodium_mg: 2,
+      sodium_mg: 1,
       saturated_fat_g: 0.1,
     },
   },
@@ -834,19 +837,6 @@ const NUTRITION_DB_CORE: NutritionLookupEntry[] = [
     },
   },
   {
-    name: "zucchini",
-    per_100g: {
-      calories: 17,
-      protein_g: 1.2,
-      carbs_g: 3.1,
-      fat_g: 0.3,
-      fibre_g: 1,
-      sugar_g: 2.5,
-      sodium_mg: 8,
-      saturated_fat_g: 0.0,
-    },
-  },
-  {
     name: "cauliflower",
     per_100g: {
       calories: 25,
@@ -912,19 +902,6 @@ const NUTRITION_DB_CORE: NutritionLookupEntry[] = [
     },
   },
   {
-    name: "beets",
-    per_100g: {
-      calories: 43,
-      protein_g: 1.6,
-      carbs_g: 9.6,
-      fat_g: 0.2,
-      fibre_g: 2.8,
-      sugar_g: 6.8,
-      sodium_mg: 78,
-      saturated_fat_g: 0.0,
-    },
-  },
-  {
     name: "almonds",
     per_100g: {
       calories: 579,
@@ -963,17 +940,19 @@ const NUTRITION_DB_CORE: NutritionLookupEntry[] = [
       saturated_fat_g: 10.3,
     },
   },
+  // CoFID 13-556 "Houmous"; saturated fat (CoFID gives none) from Tesco's 200g
+  // label (320968345). Was 177 kcal, a low-fat recipe.
   {
     name: "hummus",
     per_100g: {
-      calories: 177,
-      protein_g: 8,
-      carbs_g: 14.3,
-      fat_g: 8.6,
-      fibre_g: 6,
-      sugar_g: 0.3,
-      sodium_mg: 379,
-      saturated_fat_g: 1.4,
+      calories: 307,
+      protein_g: 6.8,
+      carbs_g: 10.5,
+      fat_g: 26.7,
+      fibre_g: 4.9,
+      sugar_g: 0.6,
+      sodium_mg: 410,
+      saturated_fat_g: 2.4,
     },
   },
   {
@@ -1028,17 +1007,18 @@ const NUTRITION_DB_CORE: NutritionLookupEntry[] = [
       saturated_fat_g: 11,
     },
   },
+  // CoFID 12-523 "Milk, soya, non-dairy alternative to milk, sweetened, fortified". Was 54 kcal.
   {
     name: "soy milk",
     per_100g: {
-      calories: 54,
-      protein_g: 3.3,
-      carbs_g: 6.3,
-      fat_g: 1.8,
-      fibre_g: 0.6,
-      sugar_g: 3.7,
-      sodium_mg: 51,
-      saturated_fat_g: 0.3,
+      calories: 43,
+      protein_g: 3.1,
+      carbs_g: 2.5,
+      fat_g: 2.4,
+      fibre_g: 0.5,
+      sugar_g: 2.2,
+      sodium_mg: 56,
+      saturated_fat_g: 0.4,
     },
   },
   {
@@ -1077,19 +1057,6 @@ const NUTRITION_DB_CORE: NutritionLookupEntry[] = [
       fibre_g: 0.2,
       sugar_g: 82.1,
       sodium_mg: 4,
-      saturated_fat_g: 0.0,
-    },
-  },
-  {
-    name: "maple syrup",
-    per_100g: {
-      calories: 260,
-      protein_g: 0,
-      carbs_g: 67,
-      fat_g: 0.2,
-      fibre_g: 0,
-      sugar_g: 60.5,
-      sodium_mg: 12,
       saturated_fat_g: 0.0,
     },
   },
@@ -1544,7 +1511,15 @@ const NUTRITION_DB_CORE: NutritionLookupEntry[] = [
   },
 ];
 
-export const NUTRITION_DB = mergeNutritionEntriesUnique(
-  mergeNutritionEntriesUnique(NUTRITION_DB_CORE, NUTRITION_DB_UK_EXPANSION),
+/** Foods CoFID has no row for come first: each names its source (world-foods.ts). */
+const WORLD_FOOD_ENTRIES: NutritionLookupEntry[] = WORLD_FOODS.map(({ name, per_100g, typical_piece_g }) => ({
+  name,
+  per_100g,
+  ...(typical_piece_g != null ? { typical_piece_g } : {}),
+}));
+
+export const NUTRITION_DB = [
+  NUTRITION_DB_CORE,
+  NUTRITION_DB_UK_EXPANSION,
   NUTRITION_DB_UK_EXPANSION_PART2,
-);
+].reduce(mergeNutritionEntriesUnique, WORLD_FOOD_ENTRIES);

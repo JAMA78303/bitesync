@@ -11,7 +11,7 @@
  * at save time and reports where the two disagree, so that class of bug is caught
  * mechanically instead of by screenshot.
  *
- * Writes nothing. To repair what it finds, use `npm run recompute:macros`.
+ * Writes nothing. To repair what it finds, use `npm run recompute:macros -- --write`.
  *
  * Usage:
  *   npm run verify:nutrition-integrity
@@ -20,7 +20,7 @@
 import { loadEnvFiles } from "@/lib/supabase/loadEnv";
 import { setCofidLookupSupabase } from "@/lib/nutrition/cofidLookup";
 import { createServiceClient } from "@/lib/supabase/service";
-import { selectAllPages } from "@/lib/supabase/selectAllPages";
+import { selectAllPagesForIds } from "@/lib/supabase/selectAllPages";
 import { getRecipeNutritionTotals } from "@/lib/nutrition/recipeNutritionTotals";
 import type { RecipeIngredientInput } from "@/lib/nutrition/calculate";
 
@@ -80,21 +80,22 @@ async function main() {
 
   const ids = recipes.map((r) => r.id as string);
   // Paged: one select stops at 1,000 rows without saying so, which reported 32
-  // recipes as having "no ingredients".
+  // recipes as having "no ingredients". In batches: 400 ids in one request made a
+  // URL the server refused, and the whole check crashed.
   const [ingredientRows, nutritionRows] = await Promise.all([
-    selectAllPages((from, to) =>
+    selectAllPagesForIds(ids, (batch, from, to) =>
       supabase
         .from("recipe_ingredients")
         .select("recipe_id,name,quantity,unit")
-        .in("recipe_id", ids)
+        .in("recipe_id", batch)
         .order("id", { ascending: true })
         .range(from, to),
     ),
-    selectAllPages((from, to) =>
+    selectAllPagesForIds(ids, (batch, from, to) =>
       supabase
         .from("recipe_nutrition")
         .select("recipe_id,calories,protein_g,carbs_g,fat_g")
-        .in("recipe_id", ids)
+        .in("recipe_id", batch)
         .order("recipe_id", { ascending: true })
         .range(from, to),
     ),
@@ -208,7 +209,7 @@ async function main() {
 
   console.log(`${fails.length} failing, ${warns.length} warning.`);
   if (warns.length && !fails.length) {
-    console.log("Warnings are usually stale values — run `npm run recompute:macros` to refresh.");
+    console.log("Warnings are usually stale values — run `npm run recompute:macros -- --write` to refresh.");
   }
   if (fails.length) {
     console.log("\nFailures mean stored macros describe ingredients the recipe does not contain.");

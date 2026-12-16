@@ -1,7 +1,14 @@
 import { ingredientGrams } from "@/lib/nutrition/convert";
-import { sugarGramsTowardFreeSugarLimit } from "@/lib/nutrition/freeSugars";
 import { lookupNutrition } from "@/lib/nutrition/lookup";
-import { lookupMicros, scaleMicros, sumMicros, type MicroEntry } from "@/lib/nutrition/micros";
+import {
+  hasVitaminData,
+  microProfile,
+  MICRO_KEYS,
+  rawWeightYield,
+  type CofidMicroRow,
+  type MicroKey,
+} from "@/lib/nutrition/microProfile";
+import type { MicroEntry } from "@/lib/nutrition/micros";
 import { lookupOmega } from "@/lib/nutrition/omega-values";
 
 export type WeeklyMicroPlanEntry = {
@@ -13,7 +20,14 @@ export type WeeklyMicroRecipeIngredient = {
   name: string;
   quantity: number;
   unit: string;
+  /** The CoFID row its calories came from, as stored with the ingredient. */
+  cofid_food_name?: string | null;
+  /** Weighed as served (a photo-logged meal), so no raw-to-cooked adjustment. */
+  as_served?: boolean;
 };
+
+/** An unknown figure for this much or less of a food (a pinch of spice) can't change a target. */
+const TRACE_G = 5;
 
 /**
  * Omega is tracked separately from MicroEntry, with its own coverage.
@@ -34,6 +48,12 @@ export type WeeklyMicroAggregate = {
   weeklyTotals: MicroEntry;
   totalItems: number;
   coveredItems: number;
+  /**
+   * Nutrients at least one food on the plan has no figure for, so the total is
+   * a floor. Judged for each nutrient: CoFID may know a food's iron and not its
+   * iodine.
+   */
+  partialKeys: ReadonlySet<MicroKey>;
   /** Null when nothing on the plan has a measured omega value. */
   omega: WeeklyOmegaAggregate | null;
 };
@@ -42,6 +62,8 @@ export type WeeklyMicroAggregate = {
 export function aggregateWeeklyMicrosFromPlan(
   entries: WeeklyMicroPlanEntry[],
   ingredients: WeeklyMicroRecipeIngredient[],
+  /** CoFID rows by name; see fetchCofidMicroRows. */
+  cofidRows: ReadonlyMap<string, CofidMicroRow> = new Map(),
 ): WeeklyMicroAggregate | null {
   if (!entries.length || !ingredients.length) return null;
 
@@ -58,7 +80,8 @@ export function aggregateWeeklyMicrosFromPlan(
   let omega3 = 0;
   let omega6 = 0;
   let omegaCovered = 0;
-  const microEntries: MicroEntry[] = [];
+  const weeklyTotals = Object.fromEntries(MICRO_KEYS.map((k) => [k, 0])) as Required<MicroEntry>;
+  const partialKeys = new Set<MicroKey>();
 
   for (const ing of ingredients) {
     const recipeId = String(ing.recipe_id ?? "").trim();
@@ -86,21 +109,25 @@ export function aggregateWeeklyMicrosFromPlan(
       omegaCovered += times;
     }
 
-    const micros = lookupMicros(name);
-    if (!micros) continue;
+    const row = ing.cofid_food_name ? (cofidRows.get(ing.cofid_food_name) ?? null) : null;
+    const profile = microProfile(name, row);
+    if (hasVitaminData(profile)) coveredItems += times;
 
-    coveredItems += times;
-    const scaled = scaleMicros(micros, grams * times);
-    scaled.sugar_g = sugarGramsTowardFreeSugarLimit(name, scaled.sugar_g);
-    microEntries.push(scaled);
+    const eatenGrams = row && !ing.as_served ? grams * rawWeightYield(name, row.food_name) : grams;
+    for (const key of MICRO_KEYS) {
+      const per100 = profile?.[key] ?? null;
+      if (per100 != null) weeklyTotals[key] += (per100 * eatenGrams * times) / 100;
+      else if (grams > TRACE_G) partialKeys.add(key);
+    }
   }
 
-  if (!microEntries.length) return null;
+  if (!coveredItems) return null;
 
   return {
-    weeklyTotals: sumMicros(microEntries),
+    weeklyTotals,
     totalItems,
     coveredItems,
+    partialKeys,
     omega: omegaCovered
       ? {
           omega_3_g: Math.round(omega3 * 100) / 100,

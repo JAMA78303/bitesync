@@ -1,5 +1,7 @@
 import { asksForNonDairy, isDairyIngredient } from "@/lib/dietary/dairy";
+import { foldAccents, singularWord, toUkFoodWords } from "@/lib/nutrition/everydayNames";
 import { canonicalFatAndGrainPhrase } from "@/lib/nutrition/ingredientPhrase";
+
 export type CoFIDMatchKind = "exact" | "fulltext" | "partial";
 
 export type CofidCandidate = {
@@ -144,7 +146,8 @@ const GENERIC_FOOD_DESCRIPTORS = new Set([
 ]);
 
 function normalizeForMatch(value: string): string {
-  return value
+  // Accents first: "jalapeño" used to lose its ñ and become "jalape o".
+  return foldAccents(value)
     .toLowerCase()
     .trim()
     .replace(/[^\w\s,/-]/g, " ")
@@ -322,7 +325,7 @@ export function isPlainWaterQuery(name: string): boolean {
 
 /** Normalise an ingredient name before CoFID lookup / override resolution. */
 export function normalizeCofidQuery(name: string): string {
-  const base = normalizeForMatch(canonicalFatAndGrainPhrase(name))
+  const base = normalizeForMatch(toUkFoodWords(canonicalFatAndGrainPhrase(name)))
     .replace(/^\d+(?:\.\d+)?\s*(?:g|kg|ml|l|oz|lb)\s+/i, "")
     .replace(/^\d+(?:\.\d+)?\s+/, "")
     .trim();
@@ -366,17 +369,8 @@ export function primaryFoodName(foodName: string): string {
   return (comma >= 0 ? foodName.slice(0, comma) : foodName).trim();
 }
 
-function singularForm(token: string): string {
-  const t = token.toLowerCase();
-  if (t.endsWith("ies") && t.length > 4) return `${t.slice(0, -3)}y`;
-  if (t.endsWith("oes") && t.length > 4) return t.slice(0, -2);
-  // -es is a plural ending only after ch, sh, x, z or ss ("peaches", "boxes").
-  // Elsewhere the e belongs to the word: "cakes" → "cake", "olives" → "olive"
-  // (this used to give "cak" and "oliv", which matched neither singular).
-  if (/(?:ch|sh|x|z|ss)es$/.test(t) && t.length > 4) return t.slice(0, -2);
-  if (t.endsWith("s") && t.length > 3 && !t.endsWith("ss")) return t.slice(0, -1);
-  return t;
-}
+/** Shared with the everyday-name map. */
+const singularForm = singularWord;
 
 /** Words CoFID spells differently from most recipes; same food either way. */
 const TOKEN_SYNONYMS: Record<string, string> = {
@@ -723,7 +717,7 @@ const MEAT_FISH_QUERY_PATTERN =
 
 /** A query that names its own preparation is asking for that form. */
 const QUERY_NAMES_PREP_PATTERN =
-  /\b(raw|cooked|grilled|roast|roasted|fried|smoked|canned|tinned|cured|dried|poached|boiled|baked|stewed|casseroled|barbecued|steamed|jerky|purchased cooked|pre-?cooked|leftover)\b/;
+  /\b(raw|cooked|grilled|roast|roasted|fried|smoked|canned|tinned|cured|dried|poached|boiled|baked|stewed|casseroled|barbecued|steamed|jerky|rotisserie|deli|purchased cooked|pre-?cooked|leftover)\b/;
 
 const ROW_COOKED_PREP_PATTERN =
   /\b(grilled|roasted|roast|fried|stewed|casseroled|microwaved|poached|boiled|baked|barbecued|steamed|stir-fried|braised|cooked)\b/;
@@ -752,6 +746,8 @@ export function isBareMeatOrFishQuery(query: string): boolean {
 export function isCookedMeatRow(foodName: string): boolean {
   const f = normalizeForMatch(foodName);
   if (ROW_AS_BOUGHT_PATTERN.test(f)) return false;
+  // Vegetarian sausages and anything in crumbs or batter lose little weight; bare meat does.
+  if (/\b(vegetarian|vegeburger|quorn|batter|battered|breadcrumbs?|crumbs|coated|breaded)\b/.test(f)) return false;
   return ROW_COOKED_PREP_PATTERN.test(f);
 }
 

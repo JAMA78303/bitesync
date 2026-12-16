@@ -18,6 +18,7 @@ const rice: FoodMatch = {
 const chicken: FoodMatch = {
   per100: { kcal: 160, protein: 30, carbs: 0, fat: 4, fibre: 0 },
   micros100: {
+    retinol_mcg: 0,
     vitamin_a_mcg: 10, vitamin_c_mg: 0, vitamin_d_mcg: 0.2, vitamin_b12_mcg: 0.4, folate_mcg: 5,
     iron_mg: 0.7, calcium_mg: 10, zinc_mg: 1.5, magnesium_mg: 30, potassium_mg: 350,
     selenium_mcg: 20, iodine_mcg: 5, saturated_fat_g: 1, salt_g: 0.2, sugar_g: 0,

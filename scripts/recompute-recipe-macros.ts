@@ -1,14 +1,17 @@
 /**
  * One-off migration: recompute recipe macros using the corrected parser + CoFID matcher.
  *
+ * Reports only, unless you pass --write: it changes every user's saved recipes.
+ *
  * Run ONLY after import-parser and CoFID matching fixes are merged.
  *
  * Usage:
- *   NEXT_PUBLIC_SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run recompute:macros -- --dry-run
  *   NEXT_PUBLIC_SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run recompute:macros
+ *   NEXT_PUBLIC_SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run recompute:macros -- --write
  *
  * Options:
- *   --dry-run              Report only; no writes
+ *   --write                Save the new figures to the database
+ *   --dry-run              Report only (the default); wins over --write
  *   --user-id=<uuid>       Limit to one user
  *   --threshold=0.4        Calorie delta threshold for "significant" (default 0.4 = 40%)
  *   --with-ai              Enable AI fallback (non-deterministic; not recommended for idempotency)
@@ -27,7 +30,7 @@ import {
 import { createServiceClient } from "@/lib/supabase/service";
 
 function parseArgs(argv: string[]) {
-  const dryRun = argv.includes("--dry-run");
+  const dryRun = argv.includes("--dry-run") || !argv.includes("--write");
   const aiEnabled = argv.includes("--with-ai");
   const userArg = argv.find((a) => a.startsWith("--user-id="));
   const thresholdArg = argv.find((a) => a.startsWith("--threshold="));

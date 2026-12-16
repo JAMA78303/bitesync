@@ -52,7 +52,6 @@ const UNSOURCED = new Set<string>([
   "curry paste tikka",
   "dumpling mix",
   "edamame salted snack",
-  "farro",
   "flavoured sparkling lemon",
   "fudge clotted cream",
   "ginger beer",
