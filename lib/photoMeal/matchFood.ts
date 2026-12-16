@@ -1,6 +1,6 @@
 import { cofidNutritionByCode, loadCofidIndex } from "@/lib/nutrition/cofidLookup";
 import { lookupNutrition } from "@/lib/nutrition/lookup";
-import { lookupMicros } from "@/lib/nutrition/micros";
+import { hasVitaminData, microProfile } from "@/lib/nutrition/microProfile";
 import {
   fallbackFoods,
   parseFoodName,
@@ -54,7 +54,7 @@ export async function matchFood(name: string, method: CookingMethod | null = nul
   }
   // The full name first; then simpler ones ("chicken in tomato sauce" → chicken).
   for (const candidate of [food, ...fallbackFoods(trimmed, method)]) {
-    const match = await matchParsed(candidate, index, lookupMicros(candidate.phrase) ?? lookupMicros(trimmed));
+    const match = await matchParsed(candidate, index);
     if (match) return match;
   }
   return null;
@@ -63,7 +63,6 @@ export async function matchFood(name: string, method: CookingMethod | null = nul
 async function matchParsed(
   food: ParsedFood,
   index: Awaited<ReturnType<typeof loadCofidIndex>>,
-  micros100: FoodMatch["micros100"],
 ): Promise<FoodMatch | null> {
   const pick = pickCofidRow(food, index);
   if (pick) {
@@ -78,7 +77,8 @@ async function matchParsed(
           fibre: row.fibre_g ?? 0,
         },
         more100: { sugar: row.sugars_g, sodiumMg: row.sodium_mg, saturatedFat: row.saturated_fat_g },
-        micros100,
+        // The same row as the calories, so a vitamin can't come from another food.
+        micros100: microProfile(food.phrase, row),
         source: `CoFID: ${row.food_name}`,
         cofid: { name: row.food_name, code: row.food_code },
       };
@@ -88,10 +88,11 @@ async function matchParsed(
   const local = localMatch(food);
   if (!local) return null;
   const p = local.per_100g;
+  const profile = microProfile(food.phrase, null);
   return {
     per100: { kcal: p.calories, protein: p.protein_g, carbs: p.carbs_g, fat: p.fat_g, fibre: p.fibre_g },
     more100: { sugar: p.sugar_g, sodiumMg: p.sodium_mg, saturatedFat: p.saturated_fat_g ?? null },
-    micros100,
+    micros100: hasVitaminData(profile) ? profile : null,
     source: "BiteSync food list",
     cofid: null,
   };

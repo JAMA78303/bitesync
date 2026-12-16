@@ -130,7 +130,7 @@ export function microSummary(items: ReviewItem[], who: Sex | Person): MicroSumma
   for (const item of items) {
     if (!item.match) continue;
     foodsMatched += 1;
-    const per100: MicroEntry | null = item.match.micros100;
+    const per100 = item.match.micros100;
     if (!per100) continue;
     foodsWithData += 1;
     for (const key of TRACKED_MICROS) total[key] += Number(per100[key] ?? 0) * (item.grams / 100);

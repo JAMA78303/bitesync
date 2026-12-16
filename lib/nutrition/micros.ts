@@ -1,5 +1,6 @@
 import { attachRetinolToMicroEntry } from "@/lib/nutrition/vitamin-a-retinol";
 import { MICRO_ALIAS_EXPANSION, MICRO_DB_EXPANSION } from "@/lib/nutrition/micros-expansion";
+import { foodBeforeInOrWith, toUkFoodWords } from "@/lib/nutrition/everydayNames";
 import { canonicalIngredientPhrase } from "@/lib/nutrition/ingredientPhrase";
 
 export type MicroEntry = {
@@ -745,7 +746,7 @@ const MEAT_OR_FISH_KEY_PATTERN =
 
 export function lookupMicros(name: string): MicroEntry | null {
   // "0% greek yoghurt", "fat-free Greek yogurt" → "fat free greek yoghurt".
-  const key = canonicalIngredientPhrase(name.trim());
+  const key = canonicalIngredientPhrase(toUkFoodWords(name));
   const meatFree = MEAT_FREE_NAME_PATTERN.test(key);
   let entry: MicroEntry | null = null;
   if (MICRO_DB[key]) entry = MICRO_DB[key];
@@ -753,6 +754,10 @@ export function lookupMicros(name: string): MicroEntry | null {
     const aliased = MICRO_ALIASES[key];
     if (aliased && MICRO_DB[aliased]) entry = MICRO_DB[aliased];
   }
+
+  // "Anchovies in olive oil" ends in "oil"; its vitamins are the anchovies'.
+  const food = entry ? null : foodBeforeInOrWith(name);
+  if (food) return lookupMicros(food);
 
   if (!entry) {
     // Fuzzy fallback: match a known food as a whole-word phrase inside the ingredient

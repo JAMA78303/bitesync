@@ -10,6 +10,7 @@ import {
   type Sex,
   type TrafficLight,
 } from "@/lib/nutrition/drv";
+import { fetchCofidMicroRows, type MicroKey } from "@/lib/nutrition/microProfile";
 import { aggregateWeeklyMicrosFromPlan } from "@/lib/nutrition/weeklyMicroTotals";
 import { loggedMealsForWeeklyMicros } from "@/lib/photoMeal/weekly";
 import { createClient } from "@/lib/supabase/server";
@@ -75,13 +76,19 @@ export async function getWeeklyMicroAnalysis(
   // Meals logged from a photo count too: their foods are stored like a recipe's.
   const [recipeIngredients, logged] = await Promise.all([
     recipeIds.length
-      ? supabase.from("recipe_ingredients").select("recipe_id, name, quantity, unit").in("recipe_id", recipeIds)
-      : Promise.resolve({ data: [] as { recipe_id: string; name: string | null; quantity: number | null; unit: string | null }[] }),
+      ? supabase.from("recipe_ingredients").select("recipe_id, name, quantity, unit, cofid_food_name").in("recipe_id", recipeIds)
+      : Promise.resolve({ data: [] as { recipe_id: string; name: string | null; quantity: number | null; unit: string | null; cofid_food_name: string | null }[] }),
     loggedMealsForWeeklyMicros(supabase, mealPlanId),
   ]);
   const ingredients = recipeIngredients.data ?? [];
 
   if (!ingredients.length && !logged.ingredients.length) return null;
+
+  // Vitamins come from the same CoFID row as each ingredient's calories.
+  const cofidRows = await fetchCofidMicroRows(supabase, [
+    ...ingredients.map((ing) => ing.cofid_food_name),
+    ...logged.ingredients.map((ing) => ing.cofid_food_name),
+  ]);
 
   const aggregated = aggregateWeeklyMicrosFromPlan(
     [...eaten.map((e) => ({ recipe_id: String(e.recipe_id) })), ...logged.entries],
@@ -91,23 +98,28 @@ export async function getWeeklyMicroAnalysis(
         name: String(ing.name ?? ""),
         quantity: Number(ing.quantity ?? 0),
         unit: String(ing.unit ?? ""),
+        cofid_food_name: ing.cofid_food_name,
       })),
       ...logged.ingredients,
     ],
+    cofidRows,
   );
 
   if (!aggregated) return null;
 
-  const { weeklyTotals, totalItems, coveredItems } = aggregated;
+  const { weeklyTotals, totalItems, coveredItems, partialKeys } = aggregated;
   const weeklyRetinolMcg = Number(weeklyTotals.retinol_mcg ?? 0);
   const microContext = { weeklyRetinolMcg };
-  // Some ingredients had no nutrient data, so summed intakes are a known floor, not a
-  // complete total. For "must not exceed" limits, under-reporting is the dangerous
-  // direction, so a green that could really be over the limit is shown as amber.
-  const partial = coveredItems < totalItems;
+  // A food on the plan has no figure for this nutrient, so the sum is a known floor, not
+  // a complete total. Vitamin A's limit is on retinol, so that has to be known too. For
+  // "must not exceed" limits, under-reporting is the dangerous direction, so a green
+  // that could really be over the limit is shown as amber.
+  const isPartial = (key: string) =>
+    partialKeys.has(key as MicroKey) || (key === "vitamin_a_mcg" && partialKeys.has("retinol_mcg"));
 
   const results: NutrientResult[] = Object.keys(UK_DRVS).map((key) => {
     const drv = drvFor(key, who)!;
+    const partial = isPartial(key);
     const weeklyValue = Number(weeklyTotals[key as keyof typeof weeklyTotals] ?? 0);
     const baseTraffic = getTrafficLight(key, weeklyValue, who, microContext);
     const traffic: TrafficLight =

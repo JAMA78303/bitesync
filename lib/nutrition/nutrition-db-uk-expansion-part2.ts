@@ -209,18 +209,6 @@ const ROWS: TupleRow[] = [
     636,
     2.89
   ],
-  // CoFID 17-671 "Potato crisps, fried in sunflower oil". Was 419 kcal and 11 g fat.
-  [
-    "potato crisps",
-    493,
-    6.2,
-    55.8,
-    28.8,
-    4.4,
-    0.9,
-    604,
-    2.48
-  ],
   [
     "cheese crisps",
     520,
@@ -383,16 +371,18 @@ const ROWS: TupleRow[] = [
     580,
     2
   ],
+  // CoFID 13-556 "Houmous"; saturated fat (CoFID gives none) from Tesco's 200g
+  // label (320968345). Was 412 kcal and 69 g carbohydrate.
   [
     "hummus",
-    412,
-    8,
-    69,
-    12,
-    7,
-    29,
-    469,
-    5.4
+    307,
+    6.8,
+    10.5,
+    26.7,
+    4.9,
+    0.6,
+    410,
+    2.4
   ],
   // CoFID 12-547 "Tzatziki". Was 515 kcal and 27 g fat.
   [
@@ -534,19 +524,6 @@ const ROWS: TupleRow[] = [
     312,
     1.4
   ],
-  // Tesco Hash Browns label (Tesco 282059931), per 100 g oven cooked. Was 247 kcal and 6 g
-  // fat.
-  [
-    "hash brown patties",
-    176,
-    2.7,
-    22.4,
-    7.9,
-    2.2,
-    0.3,
-    172,
-    0.9
-  ],
   [
     "waffle potato",
     183,
@@ -570,17 +547,6 @@ const ROWS: TupleRow[] = [
     0.6,
     120,
     0.7
-  ],
-  [
-    "sweet potato fries",
-    525,
-    10,
-    61,
-    28,
-    6,
-    35,
-    433,
-    12.8
   ],
   [
     "cauliflower wings",
@@ -1386,28 +1352,6 @@ const ROWS: TupleRow[] = [
     595,
     2
   ],
-  [
-    "gnocchi potato",
-    420,
-    9,
-    74,
-    13,
-    4,
-    26,
-    484,
-    5.4
-  ],
-  [
-    "gnocchi spinach",
-    522,
-    8,
-    61,
-    28,
-    4,
-    33,
-    563,
-    12.8
-  ],
   // CoFID 11-728 "Pasta, egg, fresh, filled with cheese only, boiled in unsalted water".
   // Boiled; CoFID has no uncooked filled-pasta row. Was 60 kcal and 3.2 g fat.
   [
@@ -1553,17 +1497,6 @@ const ROWS: TupleRow[] = [
     40,
     0.6
   ],
-  [
-    "farro",
-    175,
-    16,
-    24,
-    6,
-    4,
-    10,
-    480,
-    2
-  ],
   // CoFID 11-002 "Barley, pearl, raw". CoFID gives no fibre or saturated fat figure (0
   // here). Was 418 kcal and 14 g fat.
   [
@@ -1576,41 +1509,6 @@ const ROWS: TupleRow[] = [
     0,
     3,
     0
-  ],
-  [
-    "spelt grain",
-    518,
-    5,
-    56,
-    29,
-    3,
-    32,
-    448,
-    12.8
-  ],
-  // Minton & Donello Millet Grain label (Ocado 656610011), per 100 g dry. Was 58 kcal and
-  // 0 g fat.
-  [
-    "millet grain",
-    378,
-    11,
-    72.1,
-    4.5,
-    8.8,
-    0.8,
-    4,
-    0.8
-  ],
-  [
-    "amaranth grain",
-    243,
-    11,
-    42,
-    5,
-    7,
-    18,
-    766,
-    4.6
   ],
   // CoFID 11-006 "Buckwheat, groats". CoFID gives no saturated fat figure (0 here). Was 186
   // kcal and 4 g fat.
@@ -1695,17 +1593,6 @@ const ROWS: TupleRow[] = [
     559,
     5.4
   ],
-  [
-    "rice paper",
-    517,
-    9,
-    56,
-    25,
-    5,
-    34,
-    638,
-    12.8
-  ],
   // Spring Home TYJ Spring Roll Pastry label (Tesco 259494478), per 100 g. The label gives
   // no fibre figure (0 here). Was 65 kcal and 14 g sugar in 7.5 g carbohydrate.
   [
@@ -1718,17 +1605,6 @@ const ROWS: TupleRow[] = [
     1.4,
     376,
     3.9
-  ],
-  [
-    "wonton wrapper",
-    243,
-    9,
-    42,
-    8,
-    5,
-    12,
-    956,
-    4.6
   ],
   // CoFID 11-855 "Pastry, filo, retail, uncooked". Was 180 kcal and 7 g fat.
   [
@@ -2868,17 +2744,6 @@ const ROWS: TupleRow[] = [
     80,
     2.3
   ],
-  [
-    "frozen yoghurt",
-    243,
-    14,
-    47,
-    5,
-    8,
-    19,
-    761,
-    4.6
-  ],
   // CoFID 12-393 "Sorbet, fruit". Fruit sorbet. CoFID gives no saturated fat figure (0
   // here). Was 182 kcal and 4 g fat.
   [
@@ -3105,17 +2970,6 @@ const ROWS: TupleRow[] = [
     106,
     1.2000000000000002
   ],
-  [
-    "babybel cheese",
-    243,
-    10,
-    47,
-    4,
-    8,
-    15,
-    741,
-    4.6
-  ],
   // CoFID 12-540 "Cheese spread, plain". Was 193 kcal and 3 g fat.
   [
     "cheese spread triangles",
@@ -3232,17 +3086,6 @@ const ROWS: TupleRow[] = [
     4.6
   ],
   [
-    "kefir milk",
-    180,
-    12,
-    24,
-    6,
-    4,
-    14,
-    740,
-    2
-  ],
-  [
     "kefir coconut",
     419,
     8,
@@ -3311,17 +3154,6 @@ const ROWS: TupleRow[] = [
     26,
     324,
     5.4
-  ],
-  [
-    "isotonic drink",
-    521,
-    6,
-    61,
-    27,
-    4,
-    33,
-    403,
-    12.8
   ],
   // M&S Vitamin Water label (Ocado 648764011), per 100 ml. Was 59 kcal and 2.2 g fat.
   [
@@ -4024,17 +3856,6 @@ const ROWS: TupleRow[] = [
     1,
     800,
     1.1
-  ],
-  [
-    "parma ham slices",
-    422,
-    7,
-    74,
-    9,
-    4,
-    22,
-    664,
-    5.4
   ],
   // CoFID 19-517 "Salami". Was 520 kcal and 24 g fat.
   [
@@ -6238,17 +6059,6 @@ const ROWS: TupleRow[] = [
     28,
     674,
     5.4
-  ],
-  [
-    "collagen powder generic",
-    530,
-    10,
-    61,
-    25,
-    6,
-    35,
-    353,
-    12.8
   ],
   [
     "vitamin d drops",

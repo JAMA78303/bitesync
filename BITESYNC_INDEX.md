@@ -94,7 +94,7 @@ Scope queries: `sql/2026-06-03_grocery_scope_and_recompute_checks.sql` (Part A).
 ```bash
 npm run verify:recompute
 npm run recompute:macros -- --dry-run
-npm run recompute:macros
+npm run recompute:macros -- --write
 npm run recompute:macros -- --dry-run   # expect 0 changes
 ```
 

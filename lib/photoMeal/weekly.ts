@@ -7,7 +7,7 @@ import type {
 type Row = {
   id: string;
   meal_plan_entries: { meal_plan_id: string; skipped_at: string | null } | { meal_plan_id: string; skipped_at: string | null }[] | null;
-  logged_meal_ingredients: { name: string | null; quantity: number | string | null; unit: string | null }[] | null;
+  logged_meal_ingredients: { name: string | null; quantity: number | string | null; unit: string | null; cofid_food_name: string | null }[] | null;
 };
 
 /**
@@ -27,7 +27,7 @@ export async function loggedMealsForWeeklyMicros(
   const { data, error } = await supabase
     .from("logged_meals")
     .select(
-      "id, meal_plan_entries!inner(meal_plan_id, skipped_at), logged_meal_ingredients(name, quantity, unit)",
+      "id, meal_plan_entries!inner(meal_plan_id, skipped_at), logged_meal_ingredients(name, quantity, unit, cofid_food_name)",
     )
     .eq("meal_plan_entries.meal_plan_id", mealPlanId);
   if (error || !data) return empty;
@@ -45,6 +45,9 @@ export async function loggedMealsForWeeklyMicros(
         name: String(ing.name ?? ""),
         quantity: Number(ing.quantity ?? 0),
         unit: String(ing.unit ?? "g"),
+        cofid_food_name: ing.cofid_food_name,
+        // A photo shows the cooked food on the plate.
+        as_served: true,
       });
     }
   }

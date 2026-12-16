@@ -141,16 +141,18 @@ const ROWS: TupleRow[] = [
     55,
     3.8
   ],
+  // CoFID 18-029 "Beef, fore-rib/rib-roast, raw, lean and fat": ribeye is cut from the fore-rib.
+  // Was 291 kcal, a cooked figure.
   [
     "ribeye steak",
-    291,
-    24,
+    253,
+    18.8,
     0,
-    21,
+    19.8,
     0,
     0,
-    54,
-    9
+    52,
+    8.9
   ],
   [
     "lamb chops",
@@ -482,16 +484,17 @@ const ROWS: TupleRow[] = [
     72,
     0.1
   ],
+  // CoFID 12-523 "Milk, soya, non-dairy alternative to milk, sweetened, fortified".
   [
     "soy milk",
-    42,
-    3,
-    5,
-    1.8,
-    0.4,
-    3.5,
-    51,
-    0.3
+    43,
+    3.1,
+    2.5,
+    2.4,
+    0.5,
+    2.2,
+    56,
+    0.4
   ],
   [
     "greek yoghurt",
@@ -1224,11 +1227,13 @@ const ROWS: TupleRow[] = [
     2,
     0.1
   ],
+  // USDA 173735 Beans, black, mature seeds, cooked, boiled, without salt. Carbohydrate is
+  // USDA's 23.7 g less its 8.7 g fibre.
   [
     "black beans",
     132,
     8.9,
-    24,
+    15,
     0.5,
     8.7,
     0.3,
@@ -1333,28 +1338,6 @@ const ROWS: TupleRow[] = [
     9,
     459,
     10
-  ],
-  [
-    "chia seeds",
-    486,
-    17,
-    42,
-    31,
-    34,
-    0,
-    16,
-    3.3
-  ],
-  [
-    "flaxseeds",
-    534,
-    18,
-    29,
-    42,
-    27,
-    1.5,
-    30,
-    3.7
   ],
   [
     "sunflower seeds",
@@ -1690,16 +1673,18 @@ const ROWS: TupleRow[] = [
     370,
     0.22
   ],
+  // CoFID 11-753 "Breakfast cereal, rice, chocolate flavoured, fortified". Was 10 g protein and
+  // 21 g sugar.
   [
     "coco pops",
-    367,
-    10,
-    78,
-    5,
-    7,
-    21,
-    389,
-    1
+    375,
+    4.6,
+    89.6,
+    2.3,
+    2,
+    37.7,
+    320,
+    1.2
   ],
   // CoFID 11-749 "Breakfast cereal, cornflakes, frosted, fortified". Was 371
   // kcal and 6 g fat.
@@ -1714,16 +1699,17 @@ const ROWS: TupleRow[] = [
     300,
     0.09
   ],
+  // CoFID 11-761 "Breakfast cereal, malted wheat, fortified". Was 381 kcal and 7 g fat.
   [
     "shreddies",
-    381,
-    7,
-    80,
-    7,
-    5,
-    18,
-    415,
-    2
+    339,
+    8.7,
+    75.7,
+    2.3,
+    8.6,
+    20.3,
+    250,
+    0.3
   ],
   // CoFID 11-1019 "Breakfast cereal, multigrain hoops, fortified". Cheerios are multigrain
   // hoops. Was 385 kcal and 2 g fat.
@@ -2024,16 +2010,17 @@ const ROWS: TupleRow[] = [
     330,
     9.76
   ],
+  // Tesco All Butter Pain Au Chocolat 4 pack label (257002345). Was 514 kcal and 31 g fat.
   [
     "pain au chocolat",
-    514,
-    7,
-    46,
-    31,
-    3,
-    13,
-    433,
-    14.5
+    403,
+    8.1,
+    46.8,
+    19.7,
+    3.2,
+    14.4,
+    252,
+    12.1
   ],
   // CoFID 11-841 "Pastries, Danish, retail". Was 512 kcal and 32 g fat.
   [
@@ -2098,17 +2085,6 @@ const ROWS: TupleRow[] = [
     23.4,
     77,
     1.95
-  ],
-  [
-    "brioche",
-    529,
-    8,
-    52,
-    31,
-    5,
-    14,
-    511,
-    14.5
   ],
   // CoFID 11-973 "Bread, naan, retail". Was 504 kcal and 32 g fat.
   [
@@ -2199,17 +2175,6 @@ const ROWS: TupleRow[] = [
     1.5,
     317,
     1.19
-  ],
-  [
-    "hash browns",
-    187,
-    2,
-    30,
-    9,
-    3,
-    4,
-    445,
-    3
   ],
   [
     "onion rings",
@@ -2344,17 +2309,6 @@ const ROWS: TupleRow[] = [
     1.1,
     240,
     0.6
-  ],
-  [
-    "coconut cream",
-    61,
-    6,
-    14,
-    0.5,
-    5,
-    4,
-    401,
-    1
   ],
   // CoFID 12-522 "Milk, evaporated, whole". Was 74 kcal and 1.5 g fat.
   [

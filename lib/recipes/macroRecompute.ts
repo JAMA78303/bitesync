@@ -6,7 +6,7 @@ import {
   parseIngredientLine,
   parsedIngredientToInput,
 } from "@/lib/recipes/parseIngredient";
-import { selectAllPages } from "@/lib/supabase/selectAllPages";
+import { selectAllPages, selectAllPagesForIds } from "@/lib/supabase/selectAllPages";
 
 export const DEFAULT_OUTLIER_THRESHOLD = 0.4;
 
@@ -278,21 +278,21 @@ export async function loadRecipesForRecompute(
 
   const ids = recipes.map((r) => r.id);
   const [ingredientRows, nutritionRows] = await Promise.all([
-    selectAllPages((from, to) =>
+    selectAllPagesForIds(ids, (batch, from, to) =>
       supabase
         .from("recipe_ingredients")
         .select("id,recipe_id,name,quantity,unit,cofid_food_name,cofid_matched_by")
-        .in("recipe_id", ids)
+        .in("recipe_id", batch)
         .order("id", { ascending: true })
         .range(from, to),
     ),
-    selectAllPages((from, to) =>
+    selectAllPagesForIds(ids, (batch, from, to) =>
       supabase
         .from("recipe_nutrition")
         .select(
           "recipe_id,calories,protein_g,carbs_g,fat_g,fibre_g,sugar_g,sodium_mg,saturated_fat_g,coverage_pct",
         )
-        .in("recipe_id", ids)
+        .in("recipe_id", batch)
         .order("recipe_id", { ascending: true })
         .range(from, to),
     ),

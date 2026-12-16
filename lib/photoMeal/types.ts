@@ -1,4 +1,4 @@
-import type { MicroEntry } from "@/lib/nutrition/micros";
+import type { MicroProfile } from "@/lib/nutrition/microProfile";
 
 /** Calories and the four macros the Today screen shows. */
 export type Macros = {
@@ -16,8 +16,8 @@ export type Macros = {
  */
 export type FoodMatch = {
   per100: Macros;
-  /** Vitamins and minerals per 100 g, or null when this food has no data (unknown, not zero). */
-  micros100: MicroEntry | null;
+  /** Vitamins and minerals per 100 g, or null when this food has no data. One null figure is unknown, not zero. */
+  micros100: MicroProfile | null;
   /** Sugar, sodium and saturated fat per 100 g, for the saved meal. Null = unknown. */
   more100: { sugar: number | null; sodiumMg: number | null; saturatedFat: number | null };
   /** Where the numbers came from, shown on the review screen: "CoFID: Rice, white, boiled". */

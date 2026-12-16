@@ -2,6 +2,8 @@ import type { NutritionLookupEntry } from "@/types";
 import { NUTRITION_DB } from "@/lib/nutrition/nutrition-db";
 import { canonicalIngredientPhrase } from "@/lib/nutrition/ingredientPhrase";
 import { isPlainWaterQuery, noCofidRowLocalName } from "@/lib/nutrition/cofidMatch";
+import { foodMissedByMatch, toUkFoodWords } from "@/lib/nutrition/everydayNames";
+import { worldFoodName } from "@/lib/nutrition/world-foods";
 
 function normalizeName(value: string): string {
   return value.toLowerCase().trim();
@@ -74,6 +76,14 @@ const INGREDIENT_LOOKUP_ALIASES: Record<string, string> = {
   "low fat greek style yoghurt": "low fat greek yoghurt",
   "fat free skyr": "skyr",
   "natural skyr": "skyr",
+  // Frozen berries are the same fruit; CoFID has no mixed-berry row.
+  berries: "mixed berries",
+  "frozen berries": "mixed berries",
+  "frozen mixed berries": "mixed berries",
+  "mixed frozen berries": "mixed berries",
+  "summer fruits": "mixed berries",
+  "frozen summer fruits": "mixed berries",
+  "fruits of the forest": "mixed berries",
   // Partial matching found "macaroni cheese ready meal" (196 kcal, 17 g protein).
   macaroni: "macaroni elbow",
   // 100% cashew butter is ground cashews; partial matching found dairy "butter".
@@ -269,7 +279,10 @@ function smallFreshChilliEntry(normalized: string): NutritionLookupEntry | null 
 }
 
 function resolveLookupName(name: string): string {
-  const normalized = normalizeName(name).replace(CHEDDAR_FORM_WORDS, "");
+  const worldFood = worldFoodName(name);
+  if (worldFood) return worldFood;
+  // "eggplant" partially matched "egg" and "saltfish" matched "salt".
+  const normalized = toUkFoodWords(name).replace(CHEDDAR_FORM_WORDS, "");
   if (SUN_DRIED_TOMATOES.test(normalized)) return "sun dried tomatoes jar";
   if (RED_PESTO.test(normalized)) return "pesto jar red";
   if (CHICKEN_KIEV.test(normalized)) return "chicken kiev";
@@ -329,7 +342,21 @@ export function getIngredientAutocompleteLabel(name: string): string {
 }
 
 /** Local curated DB (sync). UK CoFID lookup runs server-side in async recipe nutrition (see cofidLookup.ts). */
+
+/** Whole words, singular or plural: "bechamel" found "ham" and "breaded halloumi" found "bread". */
+function hasWholeWords(text: string, words: string): boolean {
+  if (!text.includes(words)) return false;
+  return new RegExp(`(?<![a-z0-9])${words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:s|es)?(?![a-z0-9])`).test(text);
+}
+
 export function lookupNutrition(name: string): NutritionLookupEntry | null {
+  const entry = lookupWholeName(name);
+  if (worldFoodName(name)) return entry;
+  const food = foodMissedByMatch(name, entry?.name ?? null);
+  return food ? lookupWholeName(food) : entry;
+}
+
+function lookupWholeName(name: string): NutritionLookupEntry | null {
   // "water" partially matched "watermelon" (30 kcal per 100 g).
   if (isPlainWaterQuery(name)) return WATER_ENTRY;
   const normalized = resolveLookupName(name);
@@ -357,7 +384,7 @@ export function lookupNutrition(name: string): NutritionLookupEntry | null {
       return false;
     }
     if (nutButter && dbName === "butter") return false;
-    return normalized.includes(dbName) || dbName.includes(normalized);
+    return hasWholeWords(normalized, dbName) || hasWholeWords(dbName, normalized);
   });
   const entry = partial;
   return entry ?? null;

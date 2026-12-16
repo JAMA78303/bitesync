@@ -10,10 +10,14 @@ import {
   type CoFIDMatchKind,
 } from "@/lib/nutrition/cofidMatch";
 import { fillCofidEnergyGap } from "@/lib/nutrition/cofidEnergyGaps";
+import { correctCofidRow } from "@/lib/nutrition/cofidCorrections";
+import { everydayCofidCode, foodMissedByMatch } from "@/lib/nutrition/everydayNames";
+import { worldFoodName } from "@/lib/nutrition/world-foods";
 
 export type { CoFIDMatchKind };
 
 export interface CoFIDNutrition {
+  food_group: string | null;
   kcal: number | null;
   protein_g: number | null;
   fat_g: number | null;
@@ -152,7 +156,7 @@ function overrideLookupKeys(name: string): string[] {
 
 function rowToNutrition(row: CofidDbRow, matched_by: CoFIDMatchKind): CoFIDNutrition {
   // Rows CoFID lists without an energy figure would otherwise cost 0 kcal.
-  return { ...fillCofidEnergyGap(row), matched_by };
+  return { ...fillCofidEnergyGap(correctCofidRow(row)), matched_by };
 }
 
 async function getOverrideFoodCode(normalised: string): Promise<string | null> {
@@ -303,20 +307,42 @@ async function collectCofidCandidates(
  * Returns nutrition per 100g, or null if not found.
  */
 export async function lookupCoFID(foodName: string): Promise<CoFIDNutrition | null> {
-  const key = cacheKey(foodName);
+  const hit = await lookupWholeName(foodName);
+  if (isListedName(foodName)) return hit;
+  const food = foodMissedByMatch(foodName, hit?.food_name ?? null);
+  return food ? lookupWholeName(food) : hit;
+}
+
+/** A name whose food was chosen by hand, so there is nothing to second-guess. */
+function isListedName(foodName: string): boolean {
+  return Boolean(worldFoodName(foodName) ?? everydayCofidCode(foodName));
+}
+
+async function lookupWholeName(foodName: string): Promise<CoFIDNutrition | null> {
+  // Two names can normalise to one key but be listed as different foods
+  // ("85% dark chocolate" loses its number), so what the name is listed as is
+  // part of the key.
+  const everydayCode = everydayCofidCode(foodName) ?? everydayCofidCode(cacheKey(foodName));
+  const worldFood = worldFoodName(foodName);
+  const key = [cacheKey(foodName), worldFood ?? everydayCode ?? ""].join("|");
   if (lookupCache.has(key)) {
     return lookupCache.get(key) ?? null;
   }
 
   const supabase = await resolveSupabase();
-  const normalised = key;
+  const normalised = cacheKey(foodName);
 
-  const overrideCode = await getOverrideFoodCode(normalised);
-  if (overrideCode) {
+  // CoFID has no row for these; whatever it scored best was another food.
+  const listedCode = (await getOverrideFoodCode(normalised)) ?? (worldFood ? null : everydayCode);
+  if (worldFood && !listedCode) {
+    lookupCache.set(key, null);
+    return null;
+  }
+  if (listedCode) {
     const { data: food } = await supabase
       .from("cofid_foods")
       .select(COFID_SELECT)
-      .eq("food_code", overrideCode)
+      .eq("food_code", listedCode)
       .maybeSingle();
 
     if (food) {
