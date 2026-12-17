@@ -167,7 +167,7 @@ export const WORLD_FOODS: readonly WorldFood[] = [
   },
   {
     name: "brioche burger bun",
-    aliases: ["brioche bun", "sliced brioche bun", "brioche hot dog bun", "brioche roll"],
+    aliases: ["brioche bun", "sliced brioche bun", "brioche hot dog bun", "brioche hot dog roll", "brioche roll", "burger bun brioche"],
     source: "Tesco Brioche Burger Buns 4 pack label (305047759)",
     per_100g: row(273, 8.3, 47.5, 4.6, 4.4, 9.5, 284, 1.2),
   },

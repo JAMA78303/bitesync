@@ -187,6 +187,11 @@ const INGREDIENT_LOOKUP_ALIASES: Record<string, string> = {
   "pig trotters": "trotters pig",
   "pig's trotters": "trotters pig",
   flatbreads: "flatbread",
+  // Partial matching missed these spellings of the sourced row.
+  "chinese black vinegar": "black vinegar chinese",
+  "black rice vinegar": "black vinegar chinese",
+  "chinese black rice vinegar": "black vinegar chinese",
+  "chinkiang vinegar": "black vinegar chinese",
 };
 
 /**

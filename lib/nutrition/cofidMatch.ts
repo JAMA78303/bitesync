@@ -282,8 +282,11 @@ function rewriteWholeQuery(q: string): string {
   // 17 Nov 2026 audit: names whose best-scoring row was another food.
   // Plain vinegars are CoFID's "Vinegar" (22 kcal). "rice vinegar" took
   // "Rice, brown, basmati, raw" (355), "white wine vinegar" white wine (75),
-  // "sherry vinegar" sherry (116) and "cider vinegar" cider.
-  if (/^(?:(?:apple )?cider|(?:white |red )?wine|rice(?: wine)?|sherry|malt|distilled|spirit|white|champagne) vinegar$/.test(q)) {
+  // "sherry vinegar" sherry (116) and "cider vinegar" cider. Chinese black
+  // vinegar is a plain rice vinegar too.
+  if (
+    /^(?:(?:apple )?cider|(?:white |red )?wine|(?:chinese )?(?:black )?rice(?: wine)?|(?:chinese )?black|chinkiang|zhenjiang|sherry|malt|distilled|spirit|white|champagne) vinegar$/.test(q)
+  ) {
     return "vinegar";
   }
   // Whole fennel seeds took "Fennel, Florence, raw" (12 kcal against 345).
@@ -307,6 +310,8 @@ function rewriteWholeQuery(q: string): string {
   // Beans with chorizo or sausages: "baked beans chorizo" took butter beans and
   // "beans and sausages" took raw pork sausages (309 kcal).
   if (/^(?:baked )?beans (?:with |and |n )?(?:chorizo|(?:pork )?sausages?)$/.test(q)) return "baked beans with pork sausages";
+  // CoFID has one hot cross bun; "chocolate hot cross buns" took "Chocolate, milk" (519 kcal).
+  if (/^(?:(?:mini|chocolate|fruity|fruited|luxury|spiced|toasted) )+hot cross buns?$/.test(q)) return "hot cross buns";
   return q;
 }
 
@@ -1182,6 +1187,12 @@ export function isSpringRollMismatch(query: string, foodName: string): boolean {
  *   "spring roll pastry"       → "Pastries, Asian" (538 kcal, sweet)
  *   "vegetable spring rolls"   → "Vegetables, mixed, frozen, boiled" (42 kcal);
  *                                CoFID's only spring roll is meat
+ *   "black onion seeds"        → "Onions, baked"
+ *   "sichuan pepper"           → "Peppers, capsicum, red"
+ *   "beef cheeks"              → "Beef, brisket, raw, lean"
+ * The rest had no CoFID match, and partial matching found another local row or
+ * none: "overnight oats" found dry "oats", "kalonji" found nothing.
+ * More foods CoFID lacks, matched by whole name, are in world-foods.ts.
  */
 const NO_COFID_ROW_FOODS: readonly { pattern: RegExp; local: string }[] = [
   { pattern: /\bcurd cheese\b/, local: "curd cheese" },
@@ -1194,6 +1205,26 @@ const NO_COFID_ROW_FOODS: readonly { pattern: RegExp; local: string }[] = [
   },
   { pattern: /\bspring roll (?:wrappers?|pastry|sheets?|skins?)\b/, local: "spring roll wrapper" },
   { pattern: /\b(?:vegetable|veg|vegan|vegetarian) spring rolls?\b/, local: "vegetable spring roll" },
+  { pattern: /\bovernight oats\b/, local: "overnight oats pot" },
+  {
+    pattern: /^flavoured sparkling\b|\b(?:flavoured|infused|berry|berries|raspberry|strawberry|cherry|blackcurrant|lemon|lime|orange|grapefruit|peach|mango|cucumber) sparkling water\b/,
+    local: "flavoured sparkling berry",
+  },
+  // The drink, not the dry powder (435 kcal).
+  { pattern: /\bchai (?:tea )?latte\b(?!.*\b(?:powder|mix|sachets?)\b)/, local: "chai latte" },
+  // The made-up sauce, not the concentrate (318 kcal).
+  { pattern: /^(?:beef |veal )?demi[- ]glace(?: sauce)?$/, local: "demi glace" },
+  { pattern: /\bbone broth powder\b|\binstant (?:\w+ )?bone broth\b/, local: "bone broth powder" },
+  { pattern: /\bbone broth\b/, local: "bone broth liquid" },
+  { pattern: /\broasted edamame\b/, local: "edamame salted snack" },
+  { pattern: /^(?:beef|ox) cheeks?$/, local: "ox cheek" },
+  { pattern: /\bnigella seeds?\b|\bblack onion seeds?\b|\bkalonji\b/, local: "nigella seeds" },
+  {
+    pattern: /^(?:(?:ground|whole|dried|toasted|red|green) )*(?:szechuan|szechwan|sichuan) pepper(?:corns?)?(?: powder)?$/,
+    local: "szechuan peppercorns",
+  },
+  { pattern: /^(?:ground |dried )?sumac(?: powder)?$/, local: "sumac powder" },
+  { pattern: /^(?:(?:jamaican|caribbean|dry|dried) )*jerk (?:seasoning|spice|rub)(?: (?:mix|blend|powder|dry))?$/, local: "jerk seasoning dry" },
 ];
 
 /** The local row for a food CoFID has no row for, or null. */

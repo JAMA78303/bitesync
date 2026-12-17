@@ -1322,3 +1322,81 @@ console.log("OK: 17 Nov 2026 chicken kiev");
   if (lookupNutrition("lemon curd")?.name !== "lemon curd") throw new Error("17 Nov local: lemon curd is unchanged");
 }
 console.log("OK: 17 Nov 2026 vinegars, dishes and foods CoFID lacks");
+
+// 17 Dec 2026: the last made-up rows that still answered for their own name.
+// Each now has a label, USDA or CoFID figure, and its everyday spellings reach it.
+{
+  for (const [query, expected] of [
+    ["black vinegar", "vinegar"],
+    ["chinese black vinegar", "vinegar"],
+    ["chinkiang vinegar", "vinegar"],
+    ["balsamic vinegar", "balsamic vinegar"],
+    ["chocolate hot cross buns", "hot cross buns"],
+    ["hot cross buns", "hot cross buns"],
+  ] as const) {
+    if (cofidSearchQuery(query) !== expected) throw new Error(`17 Dec: "${query}" → "${cofidSearchQuery(query)}", expected "${expected}"`);
+  }
+
+  const rejected: [string, string][] = [
+    ["black onion seeds", "Onions, baked"],
+    ["sichuan pepper", "Peppers, capsicum, red, raw"],
+    ["overnight oats", "Porridge oats, unfortified"],
+    ["raspberry sparkling water", "Raspberries, raw"],
+    ["beef cheeks", "Beef, brisket, raw, lean"],
+  ];
+  for (const [query, row] of rejected) {
+    if (scoreCofidMatch(query, row, "partial") !== -Infinity) throw new Error(`17 Dec: "${query}" may not take "${row}"`);
+  }
+  // The neighbours these rules must not catch.
+  const kept: [string, string][] = [
+    ["baked onions", "Onions, baked"],
+    ["red pepper", "Peppers, capsicum, red, raw"],
+    ["black pepper", "Pepper, black"],
+    ["porridge oats", "Porridge oats, unfortified"],
+    ["raspberries", "Raspberries, raw"],
+    ["beef brisket", "Beef, brisket, raw, lean"],
+    ["edamame beans", "Beans, edamame, frozen, boiled in unsalted water"],
+    ["jerk chicken", "Chicken, meat, average, raw"],
+  ];
+  for (const [query, row] of kept) {
+    if (scoreCofidMatch(query, row, "partial") === -Infinity) throw new Error(`17 Dec: "${query}" should still reach "${row}"`);
+  }
+
+  for (const [name, expected, minKcal, maxKcal] of [
+    ["overnight oats", "overnight oats pot", 150, 210],
+    ["raspberry sparkling water", "flavoured sparkling berry", 0, 5],
+    // The drink, not the powder; the sauce, not the concentrate; SPAM, not SPAM Lite.
+    ["chai latte", "chai latte", 50, 100],
+    ["chai latte powder", "chai latte powder", 400, 460],
+    ["demi-glace", "demi glace", 15, 60],
+    ["demi glace paste", "demi glace paste", 280, 340],
+    ["spam", "spam", 270, 320],
+    ["spam lite", "spam lite", 180, 210],
+    ["beef bone broth", "bone broth liquid", 5, 40],
+    ["bone broth powder", "bone broth powder", 320, 370],
+    ["beef cheeks", "ox cheek", 100, 150],
+    ["black onion seeds", "nigella seeds", 400, 480],
+    ["kalonji", "nigella seeds", 400, 480],
+    ["sichuan peppercorns", "szechuan peppercorns", 230, 290],
+    ["ground sumac", "sumac powder", 270, 330],
+    ["jamaican jerk seasoning", "jerk seasoning dry", 260, 320],
+    ["black vinegar", "black vinegar chinese", 10, 30],
+    ["salmorejo", "salmorejo chilled", 50, 100],
+    ["roasted edamame", "edamame salted snack", 300, 420],
+    ["burger bun brioche", "brioche burger bun", 250, 300],
+    ["sparkling water", "sparkling water", 0, 0],
+  ] as const) {
+    const entry = lookupNutrition(name);
+    if (entry?.name !== expected) throw new Error(`17 Dec local: "${name}" → ${entry?.name ?? null}, expected ${expected}`);
+    const kcal = entry.per_100g.calories;
+    if (kcal < minKcal || kcal > maxKcal) throw new Error(`17 Dec local: "${name}" is ${kcal} kcal`);
+  }
+  // Deleted: no label found, and the made-up figures stopped the AI estimate from answering.
+  for (const name of ["rum essence", "scotch bun", "kanafeh slice", "vitamin d drops"]) {
+    const entry = lookupNutrition(name);
+    if (entry) throw new Error(`17 Dec local: "${name}" → ${entry.name}, expected no local row`);
+  }
+  // Real mascarpone answers for the light one.
+  if (lookupNutrition("light mascarpone")?.name !== "mascarpone") throw new Error("17 Dec local: light mascarpone");
+}
+console.log("OK: 17 Dec 2026 sourced rows and their everyday names");
