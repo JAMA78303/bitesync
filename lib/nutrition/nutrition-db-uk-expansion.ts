@@ -1749,16 +1749,18 @@ const ROWS: TupleRow[] = [
     138,
     1.27
   ],
+  // CoFID 11-819 "Cereal bars, with fruit and/or nuts, no chocolate, unfortified". Was
+  // 389 kcal and 5 g fat.
   [
     "granola bar base",
-    389,
-    11,
-    76,
-    5,
-    5,
-    22,
-    467,
-    1
+    354,
+    5.6,
+    62.9,
+    10.7,
+    6.2,
+    34.3,
+    65,
+    3.85
   ],
   // CoFID 11-799 "Biscuits, digestive, plain". Was 470 kcal and 20 g fat.
   [
@@ -2419,16 +2421,18 @@ const ROWS: TupleRow[] = [
     59,
     0.6
   ],
+  // The Butcher's Board Beef Cheeks label (Ocado 708120011), per 100 g raw. Was 167 kcal
+  // and 6 g fat.
   [
     "ox cheek",
-    167,
-    22,
+    123,
+    20.9,
+    0.1,
+    4.3,
     0,
-    6,
-    0,
-    0,
-    159,
-    0.6
+    0.1,
+    80,
+    1.8
   ],
   // CoFID 18-013 "Beef, brisket, raw, lean and fat". Was 168 kcal and 6 g fat.
   [

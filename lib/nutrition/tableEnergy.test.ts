@@ -19,13 +19,14 @@ import { NUTRITION_DB_UK_EXPANSION } from "@/lib/nutrition/nutrition-db-uk-expan
 import { NUTRITION_DB_UK_EXPANSION_PART2 } from "@/lib/nutrition/nutrition-db-uk-expansion-part2";
 import { atwaterKcal, energyCheck, energyReconciles, sugarExceedsCarbs } from "@/lib/nutrition/tableAudit";
 
-/** Real foods with energy the four macros don't carry. */
+/** Real foods with energy the four macros don't carry, or whose label leaves the fibre out. */
 const KNOWN_EXCEPTIONS: Record<string, string> = {
   "apple cider vinegar": "acetic acid, 3.6 kcal/g",
   "white wine vinegar": "acetic acid, 3.6 kcal/g",
   "malt vinegar": "acetic acid, 3.6 kcal/g",
   "rice vinegar": "acetic acid, 3.6 kcal/g",
   "rice vinegar seasoned": "acetic acid, 3.6 kcal/g",
+  "black vinegar chinese": "acetic acid, 3.6 kcal/g",
   "white wine cooking": "alcohol, 7 kcal/g",
   "red wine cooking": "alcohol, 7 kcal/g",
   "cooking sake": "alcohol, 7 kcal/g",
@@ -34,14 +35,16 @@ const KNOWN_EXCEPTIONS: Record<string, string> = {
   "nori sheets sushi": "CoFID counts almost no energy from seaweed fibre",
   "wakame dried": "CoFID counts almost no energy from seaweed fibre",
   "kombu dried": "CoFID counts almost no energy from seaweed fibre",
+  "nigella seeds": "label lists no fibre; its energy implies about 36 g",
+  "berbere spice": "label lists no fibre; its energy implies about 32 g",
+  "edamame salted snack": "label lists 0 g fibre; its energy implies about 30 g",
+  "kimchi paste": "label lists no fibre; 17 kcal unexplained",
 };
 
 /** Unsourced rows that fail today. Shrink only — see the header. */
 const UNSOURCED = new Set<string>([
   "almond extract",
-  "antipasti mix",
   "bagel everything",
-  "berbere spice",
   "black bean dip",
   "boar sausages",
   "caramel bar",
@@ -51,7 +54,6 @@ const UNSOURCED = new Set<string>([
   "curry paste green thai",
   "curry paste tikka",
   "dumpling mix",
-  "edamame salted snack",
   "flavoured sparkling lemon",
   "fudge clotted cream",
   "ginger beer",
@@ -66,12 +68,10 @@ const UNSOURCED = new Set<string>([
   "plant cream",
   "salmon fishcake",
   "samosa",
-  "scotch bun",
   "scotch egg",
   "snowball cake",
   "spinach quiche",
   "squirty cream dairy",
-  "sumac powder",
   "trail mix nut",
   "trifle sponge",
   "wrap beetroot",
@@ -88,7 +88,6 @@ const UNSOURCED = new Set<string>([
  */
 const SUGAR_OVER_CARBS = new Set<string>([
   "bagel everything",
-  "berbere spice",
   "couscous cup lemon",
   "popcorn salted",
   "snacking olives",

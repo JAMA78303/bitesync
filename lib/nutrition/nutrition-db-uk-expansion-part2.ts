@@ -138,16 +138,18 @@ const ROWS: TupleRow[] = [
     120,
     0.7
   ],
+  // The "rice cake" row (Kallo lightly salted), which lookup.ts sends this name to. Was
+  // 187 kcal and 5 g fat.
   [
     "rice cakes salted",
-    187,
-    16,
-    24,
-    5,
-    4,
-    10,
-    600,
-    2
+    394,
+    8.5,
+    82.3,
+    2.7,
+    3.1,
+    0.5,
+    120,
+    0.7
   ],
   // Snack a Jacks Caramel Jumbo Rice Cakes label (Tesco 317208034), per 100 g. Was 424
   // kcal and 13 g fat.
@@ -2601,17 +2603,6 @@ const ROWS: TupleRow[] = [
     0,
     0
   ],
-  [
-    "rum essence",
-    518,
-    10,
-    61,
-    26,
-    6,
-    31,
-    653,
-    12.8
-  ],
   // Dr. Oetker Madagascan Vanilla Extract label (Ocado 388825011), per 100 ml. Was 61 kcal
   // and 1.2 g fat.
   [
@@ -2875,17 +2866,6 @@ const ROWS: TupleRow[] = [
     18,
     39.7
   ],
-  [
-    "mascarpone light",
-    422,
-    12,
-    69,
-    15,
-    7,
-    25,
-    649,
-    5.4
-  ],
   // CoFID 12-174 "Cheese, Quark". Was 519 kcal and 23 g fat.
   [
     "quark cheese",
@@ -3133,16 +3113,18 @@ const ROWS: TupleRow[] = [
     60,
     0.1
   ],
+  // SlimFast Vanilla Milkshake label (Ocado 297694011), per 100 ml ready to drink. Was
+  // 192 kcal and 4 g fat.
   [
     "meal replacement shake",
-    192,
-    17,
-    29,
-    4,
-    5,
-    11,
-    435,
-    2
+    63,
+    4.6,
+    6.6,
+    1.6,
+    1.5,
+    3.9,
+    60,
+    0.3
   ],
   [
     "energy drink",
@@ -3178,16 +3160,18 @@ const ROWS: TupleRow[] = [
     721,
     4.6
   ],
+  // M&S Sparkling Summer Berries Water label (Ocado 585353011), per 100 ml. Was 195 kcal
+  // and 2 g fat.
   [
     "flavoured sparkling berry",
-    195,
-    16,
-    24,
     2,
-    2,
-    8,
-    530,
-    2
+    0,
+    0,
+    0,
+    0,
+    0,
+    12,
+    0
   ],
   [
     "cordial blackcurrant",
@@ -3224,16 +3208,31 @@ const ROWS: TupleRow[] = [
     228,
     3.41
   ],
+  // M&S Spiced Chai Flavour Latte label (Ocado 626548011), per 100 ml made up with semi-
+  // skimmed milk. Bare "chai latte" is the drink; partial matching found the dry powder.
+  [
+    "chai latte",
+    77,
+    3.4,
+    10.4,
+    2.4,
+    0,
+    7.3,
+    60,
+    1.7
+  ],
+  // Drink Me Chai Spiced Chai Latte label (Ocado 33232011), per 100 g of powder. Was 246
+  // kcal and 8 g fat.
   [
     "chai latte powder",
-    246,
+    435,
+    7.1,
+    76,
     11,
-    42,
-    8,
-    5,
-    16,
-    816,
-    4.6
+    1.7,
+    64,
+    184,
+    9.6
   ],
   // CoFID 17-158 "Coffee, powder, instant". Was 184 kcal and 7 g fat.
   [
@@ -3515,16 +3514,31 @@ const ROWS: TupleRow[] = [
     17520,
     0.9
   ],
+  // CoFID 17-725 "Gravy instant granules, made up with water", the nearest made-up brown
+  // sauce. Bare "demi glace" is the sauce, not the concentrate below.
+  [
+    "demi glace",
+    30,
+    0.3,
+    4.7,
+    1.2,
+    0.1,
+    0.4,
+    385,
+    0.77
+  ],
+  // Essential Cuisine Demi Glace Mix label (Albion Fine Foods 4608), per 100 g of
+  // concentrate. Was 62 kcal and 0 g fat.
   [
     "demi glace paste",
-    62,
-    1.2000000000000002,
-    12.5,
-    0,
-    1.2,
-    11,
-    256,
-    1.2000000000000002
+    318,
+    6.4,
+    69.3,
+    1.8,
+    0.7,
+    5.4,
+    5000,
+    0.2
   ],
   [
     "red wine jus",
@@ -3599,17 +3613,6 @@ const ROWS: TupleRow[] = [
     0.8,
     340,
     7.67
-  ],
-  [
-    "pesto cream sauce",
-    187,
-    15,
-    29,
-    2,
-    5,
-    11,
-    795,
-    2
   ],
   // Heinz Tomato & Vodka pasta sauce label (Waitrose), per 100 g: 66 kcal, 2
   // g protein, 4.9 g carbohydrate (3.8 g sugars), 3.3 g fat. Salt isn't
@@ -3834,16 +3837,18 @@ const ROWS: TupleRow[] = [
     331,
     1.2000000000000002
   ],
+  // The Real Olive Co. Antipasti Mixed Olives label (Ocado 709721011), per 100 g. Was
+  // 242 kcal and 9 g fat.
   [
     "antipasti mix",
-    242,
-    13,
-    42,
-    9,
-    7,
-    18,
-    966,
-    4.6
+    229,
+    1.2,
+    5,
+    23.2,
+    2.7,
+    3.1,
+    1080,
+    2.9
   ],
   // CoFID 19-496 "Ham". Was 192 kcal and 8 g fat.
   [
@@ -3916,16 +3921,31 @@ const ROWS: TupleRow[] = [
     860,
     5.7
   ],
+  // SPAM label (Ocado 629938011), per 100 g. Fibre isn't listed. Partial matching found
+  // "spam lite" for bare "spam".
+  [
+    "spam",
+    292,
+    15,
+    3.2,
+    24.3,
+    0,
+    1.3,
+    960,
+    9.7
+  ],
+  // USDA SR Legacy 174594 luncheon meat, pork and chicken, canned, includes Spam Lite.
+  // Was 516 kcal and 29 g fat.
   [
     "spam lite",
-    516,
-    5,
-    56,
-    29,
-    5,
-    34,
-    438,
-    12.8
+    196,
+    15.2,
+    1.4,
+    13.9,
+    0,
+    1.3,
+    1030,
+    4.51
   ],
   // CoFID 19-495 "Frankfurter". Was 66 kcal and 0 g fat.
   [
@@ -3938,17 +3958,6 @@ const ROWS: TupleRow[] = [
     1.1,
     730,
     9.2
-  ],
-  [
-    "burger bun brioche",
-    247,
-    11,
-    42,
-    5,
-    5,
-    12,
-    756,
-    4.6
   ],
   [
     "burger bun seeded",
@@ -4070,17 +4079,6 @@ const ROWS: TupleRow[] = [
     2.6,
     400,
     0.62
-  ],
-  [
-    "scotch bun",
-    180,
-    13,
-    29,
-    7,
-    5,
-    11,
-    755,
-    2
   ],
   [
     "empire biscuit",
@@ -4265,16 +4263,18 @@ const ROWS: TupleRow[] = [
     529,
     5.4
   ],
+  // Skittles label (Ocado 484034011), per 100 g. Fibre isn't listed. Was 523 kcal and 24
+  // g fat.
   [
     "skittles generic",
-    523,
-    5,
-    56,
-    24,
-    3,
-    32,
-    608,
-    12.8
+    397,
+    0,
+    89,
+    4.2,
+    0,
+    74,
+    8,
+    2.3
   ],
   // CoFID 17-096 "Smartie-type sweets". CoFID gives no fibre figure (0 here). Was 62 kcal
   // and 0 g fat.
@@ -4388,16 +4388,18 @@ const ROWS: TupleRow[] = [
     132,
     4.1
   ],
+  // CoFID 11-1084 "Hot cross buns, homemade". CoFID has no chocolate one, and none was
+  // on sale in December to read a label from. Was 530 kcal and 27 g fat.
   [
     "hot cross bun chocolate",
-    530,
-    9,
-    56,
-    27,
-    5,
-    34,
-    398,
-    12.8
+    312,
+    7.3,
+    58.3,
+    5.8,
+    1.9,
+    23.4,
+    77,
+    1.95
   ],
   // CoFID 11-991 "Cake, fruit, rich, iced, homemade"; simnel cake is a rich fruit cake
   // with marzipan. Was 57 kcal and 14 g sugar in 7.5 g carbohydrate.
@@ -4931,16 +4933,18 @@ const ROWS: TupleRow[] = [
     310,
     1.9
   ],
+  // Meica Trueman's Pork Hot Dog Sausages label (Ocado 55610011), in brine, per 100 g
+  // drained. Fibre isn't listed. Was 240 kcal and 6 g fat.
   [
     "hot dog tin",
-    240,
+    248,
     12,
-    47,
-    6,
-    6,
-    17,
-    771,
-    4.6
+    0.5,
+    22,
+    0,
+    0.5,
+    720,
+    8.8
   ],
   [
     "corned beef hash tin",
@@ -5085,16 +5089,18 @@ const ROWS: TupleRow[] = [
     47,
     1.32
   ],
+  // Alvalle Salmorejo label (El Corte Ingles, EAN 8422174010067), per 100 g. No UK
+  // supermarket lists one. Was 524 kcal and 24 g fat.
   [
     "salmorejo chilled",
-    524,
-    9,
-    56,
-    24,
-    5,
-    30,
-    738,
-    12.8
+    75,
+    1.1,
+    6,
+    4.9,
+    1.1,
+    2.8,
+    252,
+    0.7
   ],
   // CoFID 12-547 "Tzatziki". Was 66 kcal and 0 g fat.
   [
@@ -5349,16 +5355,18 @@ const ROWS: TupleRow[] = [
     138,
     4.61
   ],
+  // Simply Delicious Morello Cherry Overnight Oats label (Ocado 689834011), per 100 g.
+  // Was 188 kcal and 5 g fat.
   [
     "overnight oats pot",
-    188,
+    180,
+    5.1,
+    28,
+    5.7,
+    2.5,
     15,
-    29,
-    5,
-    3,
-    9,
-    445,
-    2
+    32,
+    2.7
   ],
   [
     "bircher muesli pot",
@@ -5719,16 +5727,18 @@ const ROWS: TupleRow[] = [
     238,
     10.8
   ],
+  // Popty Bakery Bara Brith label (Tesco 259742836), per 100 g. Was 523 kcal and 23 g
+  // fat.
   [
     "bara brith slice",
-    523,
-    10,
-    61,
-    23,
-    4,
-    29,
-    583,
-    12.8
+    345,
+    4.3,
+    52.3,
+    13.6,
+    1.9,
+    33.7,
+    200,
+    1.4
   ],
   [
     "teisen lap cake",
@@ -5948,17 +5958,6 @@ const ROWS: TupleRow[] = [
     9.65
   ],
   [
-    "kanafeh slice",
-    520,
-    6,
-    61,
-    29,
-    4,
-    33,
-    563,
-    12.8
-  ],
-  [
     "kulfi mango",
     57,
     1.2000000000000002,
@@ -5991,16 +5990,18 @@ const ROWS: TupleRow[] = [
     690,
     2
   ],
+  // Minor Figures Organic Chai Concentrate label (Ocado 607435011), per 100 ml. Was 422
+  // kcal and 12 g fat.
   [
     "chai concentrate",
-    422,
+    50,
+    0,
     12,
-    69,
+    0,
+    0,
     12,
-    5,
-    23,
-    579,
-    5.4
+    0,
+    0
   ],
   // Green Origins Vanilla Matcha drink powder label (Ocado 686179011), per 100 g. Was 526
   // kcal and 27 g fat.
@@ -6049,27 +6050,18 @@ const ROWS: TupleRow[] = [
     240,
     0
   ],
+  // Freja Instant Chicken Bone Broth label (Ocado 693283011), per 100 g of powder. Was
+  // 423 kcal and 10 g fat.
   [
     "bone broth powder",
-    423,
-    11,
-    74,
-    10,
-    6,
-    28,
-    674,
-    5.4
-  ],
-  [
-    "vitamin d drops",
-    61,
-    0,
-    12.5,
-    0.20000000000000018,
+    345,
+    73,
+    9.7,
     1.2,
-    7,
-    36,
-    1.2000000000000002
+    4.5,
+    2.1,
+    2000,
+    0.2
   ],
   // CoFID 17-488 "Oil, cod liver". Fish oil. Was 256 kcal and 8 g fat.
   [
@@ -6275,16 +6267,18 @@ const ROWS: TupleRow[] = [
     5,
     0.85
   ],
+  // Hapi Dry Roasted Edamame label (Ocado 517108011), per 100 g. The label gives 0 g
+  // fibre, but its energy implies about 30 g. Was 190 kcal and 8 g fat.
   [
     "edamame salted snack",
-    190,
-    17,
-    29,
-    8,
-    3,
-    9,
-    765,
-    2
+    335,
+    45,
+    13,
+    4.7,
+    0,
+    3.3,
+    296,
+    0.6
   ],
   [
     "seaweed snack crispy",
@@ -6479,16 +6473,18 @@ const ROWS: TupleRow[] = [
     4800,
     1.7
   ],
+  // Kikkoman Spicy Chilli Sauce for Kimchi label (Ocado 681903011), per 100 g. Fibre
+  // isn't listed. Was 418 kcal and 10 g fat.
   [
     "kimchi paste",
-    418,
-    10,
-    69,
-    10,
-    5,
-    23,
-    539,
-    5.4
+    93,
+    4.3,
+    12,
+    1.2,
+    0,
+    12,
+    5120,
+    0.3
   ],
   // Sempio Ssamjang label (Ocado 675675011), per 100 g. Was 521 kcal and 25 g fat.
   [
@@ -6516,16 +6512,17 @@ const ROWS: TupleRow[] = [
     800,
     0
   ],
+  // CoFID 17-339 "Vinegar", like the other plain vinegars. Was 250 kcal and 8 g fat.
   [
     "black vinegar chinese",
-    250,
-    9,
-    42,
-    8,
+    22,
+    0.4,
+    0.6,
+    0,
+    0,
+    0.6,
     5,
-    16,
-    936,
-    4.6
+    0
   ],
   [
     "chinese cooking wine",
@@ -6585,27 +6582,31 @@ const ROWS: TupleRow[] = [
     63,
     0
   ],
+  // Zheng Feng Sichuan Pepper Powder label (Tuk Tuk Mart), per 100 g. Fibre isn't
+  // listed. Was 190 kcal and 5 g fat.
   [
     "szechuan peppercorns",
-    190,
-    12,
-    24,
-    5,
-    4,
-    10,
-    440,
-    2
+    258,
+    6.7,
+    37.8,
+    8.9,
+    0,
+    0,
+    44,
+    0
   ],
+  // Sainsbury's Star Anise label (15 g jar), per 100 g. Sugar is "<0.5 g"; fibre isn't
+  // listed. Was 422 kcal and 13 g fat.
   [
     "star anise whole",
-    422,
-    8,
-    69,
-    13,
-    7,
-    25,
-    329,
-    5.4
+    384,
+    17.6,
+    35.4,
+    15.9,
+    0,
+    0,
+    16,
+    0.6
   ],
   // CoFID 13-874 "Cinnamon, ground": cassia is the cinnamon most shops sell. Energy as
   // filled in cofidEnergyGaps.ts (USDA). Was 518 kcal and 28 g fat.
@@ -6667,16 +6668,18 @@ const ROWS: TupleRow[] = [
     424,
     5.4
   ],
+  // Sainsbury's Nigella Seeds label (48 g jar), per 100 g. Fibre isn't listed. Was 520
+  // kcal and 26 g fat.
   [
     "nigella seeds",
-    520,
-    6,
-    61,
-    26,
-    4,
-    29,
-    503,
-    12.8
+    438,
+    21.3,
+    1.4,
+    30.6,
+    0,
+    1.4,
+    28,
+    4.8
   ],
   [
     "caraway seeds",
@@ -6689,16 +6692,17 @@ const ROWS: TupleRow[] = [
     186,
     1.2000000000000002
   ],
+  // M&S Sumac label (Ocado 626571011), per 100 g. Was 241 kcal and 9 g fat.
   [
     "sumac powder",
-    241,
-    12,
-    47,
-    9,
-    8,
-    15,
-    821,
-    4.6
+    301,
+    3.8,
+    16.7,
+    14.1,
+    45.9,
+    3.4,
+    980,
+    3.2
   ],
   // Schwartz Za'atar Seasoning label (Ocado 484746011), per 100 g. Fibre isn't listed. Was
   // 182 kcal and 8 g fat.
@@ -6725,38 +6729,44 @@ const ROWS: TupleRow[] = [
     1600,
     11
   ],
+  // M&S Ras el Hanout Seasoning label (Ocado 525594011), per 100 g. Was 520 kcal and 24
+  // g fat.
   [
     "ras el hanout",
-    520,
-    5,
-    56,
+    301,
+    8.4,
+    35.1,
+    8.8,
     24,
-    5,
-    34,
-    598,
-    12.8
+    12.8,
+    3420,
+    1.1
   ],
+  // Bart Berbere Spice Blend label (Ocado 638566011), per 100 g. Fibre isn't listed. Was
+  // 59 kcal and 0 g fat.
   [
     "berbere spice",
-    59,
-    0.20000000000000018,
-    7.5,
+    247,
+    12.4,
+    14.9,
+    8.2,
     0,
-    4.2,
-    14,
-    281,
-    1.2000000000000002
+    1.8,
+    8280,
+    2.5
   ],
+  // Sainsbury's Inspired to Cook Jerk Seasoning label (50 g jar), per 100 g. Was 247
+  // kcal and 7 g fat.
   [
     "jerk seasoning dry",
-    247,
-    11,
-    42,
-    7,
-    5,
-    12,
-    916,
-    4.6
+    294,
+    9.7,
+    40.6,
+    4.5,
+    26.3,
+    14.8,
+    3424,
+    1.3
   ],
   [
     "pimento allspice ground",
