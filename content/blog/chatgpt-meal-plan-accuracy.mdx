@@ -1,0 +1,177 @@
+export const meta = {
+  title: "Are ChatGPT meal plans accurate? We checked 4 against government food data",
+  seoTitle: "Are ChatGPT meal plans accurate? We checked every number",
+  description:
+    "We asked ChatGPT for 4 meal plans and checked every ingredient against UK government food data. Calories were close; iron and fibre fell short.",
+  category: "Meal planning",
+  datePublished: "2026-12-19",
+  dateModified: "2026-12-19",
+  reviewedBy: "founder",
+};
+
+export const faq = [
+  {
+    q: "Are ChatGPT meal plans accurate?",
+    a: "On calories and protein, mostly yes. We checked four one-day plans from ChatGPT against CoFID, the UK government's food composition tables, and every day was within 85 kcal and 7 g of protein of what ChatGPT said. Single meals were less accurate, out by up to 19%, and one plan missed its own calorie target by 10% on the first try. The bigger gap was nutrition beyond calories: the 1,500-calorie weight-loss plan had about half the iron a woman under 50 needs.",
+  },
+  {
+    q: "Can ChatGPT count calories correctly?",
+    a: "Roughly. Its daily totals in our test were within 6% of the checked figures, but the errors in single meals happened to cancel out. Its per-food figures matched US government data (for example 165 kcal per 100 g of cooked chicken breast) rather than UK data, and the two can differ by up to a quarter for the same food.",
+  },
+  {
+    q: "What do ChatGPT meal plans get wrong?",
+    a: "In our test: meal-level calories out by up to 19%, round numbers that added up exactly to the target when the real totals didn't, one plan 173 kcal under its target until it noticed, and no check of vitamins, minerals or fibre. Two of the four plans had 23 g and 26 g of fibre, against the 30 g a day UK guidelines recommend.",
+  },
+  {
+    q: "What's the best way to make a meal plan that hits my calories and protein?",
+    a: "A planner that works out your targets and checks the numbers for you. BiteSync, built by a dietitian, sets your calorie and protein targets, builds the week from your own recipes with each day sized to those targets, works out every ingredient's nutrition from CoFID, and on Pro checks 12 vitamins and minerals across the week against the UK reference intakes for your sex and age. Every new account gets a 7-day free trial of Pro, with no card needed.",
+  },
+  {
+    q: "Is it safe to follow a meal plan from ChatGPT?",
+    a: "For most healthy adults, a plan like the ones we checked is a reasonable starting point, but check it rather than trusting it. Speak to your GP or a dietitian first if you're pregnant or breastfeeding, under 18, have or have had an eating disorder, have kidney disease, or take medicine for diabetes.",
+  },
+  {
+    q: "How can I check a meal plan from ChatGPT?",
+    a: "Ask it to list every ingredient in grams, raw or cooked, with figures for each food, then check a few against the labels or a food database. Look at fibre, iron and calcium as well as calories and protein, and check across a week rather than one day. A meal planner that calculates each ingredient from government food data does this for you.",
+  },
+];
+
+**ChatGPT's meal plans add up better than you might expect, but they don't check what a dietitian would.** We asked ChatGPT for four one-day meal plans and checked every ingredient against CoFID, the UK government's food composition tables. Each day's calories and protein came within 85 kcal and 7 g of what ChatGPT said. But single meals were out by up to 19%, one plan missed its own calorie target by 10% on the first try, and the 1,500-calorie weight-loss day had about half the iron a woman under 50 needs.
+
+That's the gap a meal planner should close. BiteSync, the planner we make, works out each ingredient from government food data and checks vitamins and minerals across your whole week, not just calories.
+
+*BiteSync is our app, so we have an interest in this question. That's why every prompt, ingredient and figure is published below, with the [full data as a spreadsheet file](/data/chatgpt-meal-plan-check-2026-12.csv), so anyone can repeat the check.*
+
+## How we tested
+
+On 19 December 2026 we asked ChatGPT (chatgpt.com, free and signed out) for four one-day meal plans, each in a new chat, worded the way people usually ask:
+
+1. "Make me a 2,000 calorie high-protein meal plan for one day, with at least 150 g of protein. Give the weight in grams for every ingredient, and the calories and protein for each meal and for the whole day."
+2. "Can you write me a 1,800 calorie vegetarian meal plan for one day with 100 g of protein? Weigh everything in grams and give the calories and protein for each meal and the total."
+3. "I'm trying to lose weight. Give me a 1,500 calorie meal plan for one day, with every food weighed in grams and the calories and protein for each meal and the total."
+4. "I want to build muscle. Make me a 2,800 calorie meal plan for one day with 180 g of protein. List every ingredient in grams, with the calories and protein for each meal and the total."
+
+We then worked out the nutrition of every ingredient, at exactly the weights ChatGPT gave, with BiteSync's nutrition code:
+
+- **CoFID first.** CoFID (McCance and Widdowson's Composition of Foods Integrated Dataset) is the UK government's food data. We used the form ChatGPT specified: it said which weights were raw and which cooked, which is good practice ([why it matters](/blog/raw-or-cooked-weight)).
+- **Reference values where CoFID has no entry**: 0% Greek yoghurt, whey protein, skyr, chia seeds, cooked quinoa, granola, passata and tinned chickpeas.
+- **Firm tofu from US government data.** CoFID only lists steamed tofu, which has about half the protein of firm tofu, so we used the US Department of Agriculture's figure for firm tofu ([FoodData Central 172475](https://fdc.nal.usda.gov/food-details/172475/nutrients)).
+
+ChatGPT's answers vary between chats and versions, so treat this as a snapshot of four plans, not a verdict on every plan it will ever write.
+
+## Calories and protein were close
+
+| Plan | ChatGPT said | We checked |
+| --- | --- | --- |
+| 1. 2,000 kcal, high protein | 2,000 kcal, 180 g protein | 1,915 kcal, 183 g |
+| 2. 1,800 kcal, vegetarian | 1,773 kcal, 104 g | 1,766 kcal, 111 g |
+| 3. 1,500 kcal, weight loss | 1,536 kcal, 131 g | 1,457 kcal, 137 g |
+| 4. 2,800 kcal, building muscle | 2,800 kcal, 180 g | 2,863 kcal, 179 g |
+
+Every day was within 6% of ChatGPT's calorie total and 7 g of its protein total. Where it was off on protein, it mostly underestimated: plans 1 and 2 had more protein than asked for, and plan 4 was 1 g short of its 180 g.
+
+It got several things right that people often get wrong. It said whether the key weights, such as meat, fish and rice, were raw or cooked. It used sensible, everyday foods. And in plan 3 it pointed out that 1,500 calories isn't right for everyone, and offered to work out a target from age, height, weight and sex.
+
+## Where the numbers slipped
+
+### Single meals were out by up to 19%
+
+The daily totals were close partly because errors cancelled out. In plan 1, ChatGPT said lunch was 600 kcal and the afternoon snack 300 kcal; we checked 510 and 253. Breakfast went the other way: 450 kcal said, 502 checked. In plan 4, breakfast was 650 kcal by ChatGPT's count and 723 by ours.
+
+That matters as soon as you change anything. Swap one meal for another, or have the snack twice, and the errors no longer balance.
+
+### Round numbers that hit the target exactly
+
+Plans 1 and 4 came out at exactly 2,000 kcal and 180 g, and exactly 2,800 kcal and 180 g, from meals listed as round figures such as 450, 600, 300 and 650 kcal. The real totals were 1,915 and 2,863 kcal. Close, but the neat totals made the plans look more precise than they were.
+
+### One plan missed its own target
+
+Plan 2 came out at 1,627 kcal by ChatGPT's own count, 173 kcal (10%) below the 1,800 asked for. To its credit, it said so and suggested adding 20 g of walnuts and 5 g of honey, which brought the day to 1,766 kcal by our check. If you'd followed the meals without reading the note at the end, you'd have eaten about 10% less than you asked for.
+
+There were small slips too. Plan 3's summary said "approx. 125 g" of protein, while its own table added up to 131 g.
+
+### Different food data, different numbers
+
+Plan 3 listed figures for each food, and they match US government data: 165 kcal per 100 g of cooked chicken breast, 89 for banana and 130 for cooked rice. UK data gives different figures for the same foods. CoFID has 148 kcal per 100 g for grilled skinless chicken breast and 117 for boiled white basmati rice. For 150 g of boiled baby potatoes, ChatGPT gave 131 kcal; CoFID's new potatoes come to 102.
+
+Neither dataset is wrong. They describe slightly different foods. But it's a reason to work from figures for the food you actually buy.
+
+## The bigger gap: vitamins, minerals and fibre
+
+None of the four plans mentioned iron, vitamin D or vitamin B12. That's where we found the gaps a dietitian would care about. These figures are for one day, as ChatGPT wrote it:
+
+| Plan | What fell short | Checked vs recommended |
+| --- | --- | --- |
+| 3. 1,500 kcal, weight loss | Iron | 7.7 mg vs 14.8 mg for women aged 19 to 49 |
+| 3. 1,500 kcal, weight loss | Fibre | 23 g vs 30 g |
+| 1. 2,000 kcal, high protein | Fibre | 26 g vs 30 g |
+| 2. 1,800 kcal, vegetarian | Vitamin B12 | 1.3 µg vs 1.5 µg |
+| 2 and 4 | Vitamin D | 0.1 µg and 1.7 µg vs 10 µg |
+
+The recommended amounts are from the NHS: [iron](https://www.nhs.uk/conditions/vitamins-and-minerals/iron/) (8.7 mg a day for men, 14.8 mg for women aged 19 to 49), [fibre](https://www.nhs.uk/live-well/eat-well/digestive-health/how-to-get-more-fibre-into-your-diet/) (30 g a day), [vitamin B12](https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-b/) (about 1.5 µg a day) and [vitamin D](https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/) (10 µg a day).
+
+- **Iron is the one to watch.** Plan 3, the weight-loss day, gives about half the iron a woman under 50 needs. Plan 1 would also fall short for her, at 9.4 mg. Both are fine for a man. Eating less to lose weight leaves less room for iron-rich foods, so a lower-calorie plan needs them chosen on purpose.
+- **Fibre came up short in two plans.** Plans 2 and 4 met 30 g; plans 1 and 3 didn't. [How much fibre you need, and easy ways to add it](/blog/how-much-fibre-do-you-need).
+- **Vitamin D is hard to get from food.** The two plans with salmon came close to 10 µg; the other two didn't. The NHS advises everyone to consider a 10 µg vitamin D supplement in autumn and winter, which none of the plans mentioned.
+
+One day isn't a diet. What matters is your intake across a week or more. But people often repeat a plan like this, and a day that's short on iron stays short however many times you repeat it.
+
+## How to get a better meal plan from ChatGPT
+
+If you use ChatGPT to plan meals, these habits make its plans more reliable:
+
+1. **Give it your numbers.** Tell it your calorie and protein targets, or get them from our [free macro calculator](/macro-calculator) first.
+2. **Ask for every ingredient in grams, raw or cooked**, with calories and protein for each food rather than each meal, so you can see how the totals are built.
+3. **Ask for seven days, not one**, and ask it to check fibre, iron, calcium and vitamin D across the week.
+4. **Spot-check a few foods** against the packet or a food database, especially oils, nuts, cheese and rice, where small weight errors add up fastest.
+5. **Don't repeat one day for weeks.** Variety is how most people cover their vitamins and minerals.
+
+## Why a meal planner should do the checking
+
+We built BiteSync because a plan is only useful if its numbers hold up across the whole week, not just one day:
+
+- **Targets set for you.** BiteSync works out your calories from your weight, height, age, sex and activity, using the Mifflin-St Jeor equation, then sets 20% below maintenance to lose weight or 10% above to build muscle. It never sets a target below 1,200 kcal for women or 1,500 kcal for men, and it won't set a weight-loss target for anyone with a BMI under 18.5.
+- **Every ingredient calculated, not estimated.** Nutrition is worked out ingredient by ingredient, by weight, from CoFID, so a meal's figures are the sum of its foods, not a round number.
+- **A week that adds up before you shop.** Plan the week from your own recipes and watch each day's totals, or let Pro fill it, aiming for every day within 150 kcal of your target (or 7%, whichever is tighter), the week within 5%, and protein at least 95% of your target.
+- **Vitamins and minerals across the week.** Pro checks 12, including iron, vitamin D, vitamin B12 and calcium, against the UK reference intakes for your sex and age, and leans your next plan towards foods rich in any that fell short. A week like plan 3 would show iron in red for a woman under 50. [Why most apps can't check vitamins across a week](/blog/meal-planners-micronutrient-gaps).
+- **One shopping list** for the whole week, from the plan itself.
+
+Every new account gets a 7-day free trial of Pro, with no card needed. After that, Pro is £6.99 a month or £59 a year. BiteSync runs in any web browser, and on iPhone there's the app on the App Store (not currently offered in EU countries).
+
+## When ChatGPT might suit you better
+
+If you want a one-off idea for tonight's dinner, a plan in a cuisine you don't usually cook, or a quick sense of what 2,000 calories looks like, ChatGPT is free, needs no account and is genuinely good at it. Its totals in our test were close. Just check the details before you follow a plan for weeks.
+
+## Who should get individual advice
+
+Calorie targets from any source, ChatGPT or an app, are a starting point. Speak to your GP or a dietitian before following one if you're pregnant or breastfeeding, are under 18, have or have had an eating disorder, have kidney disease, or take medicine for diabetes. If you're often tired or short of breath, ask your GP about iron rather than adding supplements on your own.
+
+## The full results
+
+Calories by meal, as ChatGPT gave them and as we checked them:
+
+| Meal | ChatGPT said | We checked |
+| --- | --- | --- |
+| **Plan 1** breakfast | 450 kcal | 502 kcal |
+| Plan 1 lunch | 600 kcal | 510 kcal |
+| Plan 1 snack | 300 kcal | 253 kcal |
+| Plan 1 dinner | 650 kcal | 650 kcal |
+| **Plan 2** breakfast | 362 kcal | 363 kcal |
+| Plan 2 lunch | 499 kcal | 466 kcal |
+| Plan 2 snack 1 | 185 kcal | 177 kcal |
+| Plan 2 dinner | 421 kcal | 448 kcal |
+| Plan 2 snack 2 | 160 kcal | 160 kcal |
+| Plan 2 added walnuts and honey | 146 kcal | 152 kcal |
+| **Plan 3** breakfast | 372 kcal | 350 kcal |
+| Plan 3 lunch | 446 kcal | 407 kcal |
+| Plan 3 snack | 260 kcal | 250 kcal |
+| Plan 3 dinner | 458 kcal | 450 kcal |
+| **Plan 4** breakfast | 650 kcal | 723 kcal |
+| Plan 4 lunch | 750 kcal | 767 kcal |
+| Plan 4 snack | 450 kcal | 476 kcal |
+| Plan 4 dinner | 750 kcal | 726 kcal |
+| Plan 4 evening snack | 200 kcal | 171 kcal |
+
+Every ingredient, its weight and the source of its figures is in the [spreadsheet file](/data/chatgpt-meal-plan-check-2026-12.csv). You're welcome to use the data with a link back to this page.
+
+Comparing meal planning apps? See [the best meal planner apps for hitting your macros](/blog/best-meal-planner-apps-macros).
