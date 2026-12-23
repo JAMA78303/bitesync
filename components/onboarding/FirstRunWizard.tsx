@@ -1,20 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TDEEForm } from "@/components/settings/TDEEForm";
 import { DietaryPreferencesPicker } from "@/components/settings/DietaryPreferencesPicker";
-import { FillMyLibraryModal } from "@/components/recipes/FillMyLibraryModal";
-import { ImportRecipeModal } from "@/components/recipes/ImportRecipeModal";
+import { TastePicker } from "@/components/onboarding/TastePicker";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/shared/Logo";
 import { UpgradeCard } from "@/components/billing/UpgradeCard";
 import {
   completeFirstRun,
   finishOnboardingStep1,
-  finishOnboardingStep2,
-  generateFirstRunWeekAndGrocery,
+  planFirstWeek,
   skipFirstRun,
 } from "@/app/onboarding/actions";
 import { initialDietaryPreferencesFromProfile } from "@/lib/dietary/constraints";
@@ -22,12 +20,10 @@ import {
   FIRST_RUN_STEP,
   FIRST_RUN_STEP_LABELS,
   clampFirstRunStep,
-  firstRunLibraryCount,
 } from "@/lib/onboarding/first-run";
 import { trackFirstRunSkipped, trackFirstRunStepViewed, trackUpgradePrompt } from "@/lib/analytics/events";
-import { firstRunWeeks } from "@/lib/onboarding/firstWeeks";
+import type { TasteGroup, TasteId } from "@/lib/onboarding/tastes";
 import { toLocalISO } from "@/lib/utils/dates";
-import type { GoalContext } from "@/app/(app)/planner/ai-actions";
 import type { TDEEFormValues } from "@/lib/utils/tdee";
 import { ds } from "@/lib/ui/classes";
 
@@ -49,49 +45,22 @@ type ProfileSlice = {
 
 type Props = {
   profile: ProfileSlice | null;
-  /** Pro or trial. */
-  isPro: boolean;
   /** False once a trial has ended without paying: setup can finish, planning can't. */
   canPlan: boolean;
   /** Inside the iPhone app: no link to web checkout. */
   native: boolean;
   recipeCount: number;
-  /** First few recipe names, oldest first, for the step 2 summary. */
-  recipePreview?: string[];
+  /** Foods and dishes to offer on step 2, already fitted to their diet. */
+  tasteGroups: TasteGroup[];
 };
-
-const subscribeNever = () => () => {};
-
-/**
- * The browser's date, or null while rendering on the server. The server runs
- * on UTC and the user may not, so anything that depends on "today" is read
- * here after hydration rather than baked into the server HTML.
- */
-function useLocalDateISO(): string | null {
-  return useSyncExternalStore(subscribeNever, () => toLocalISO(new Date()), () => null);
-}
-
-/** Thursday to Sunday the first plan is next week plus the rest of this one — say so. */
-function lateWeekNoteFor(localISO: string | null): string | null {
-  if (!localISO) return null;
-  const today = new Date(`${localISO}T12:00:00`);
-  const weeks = firstRunWeeks(today);
-  if (!weeks.nextWeekStart) return null;
-  const weekday = today.toLocaleDateString("en-GB", { weekday: "long" });
-  const monday = new Date(`${weeks.nextWeekStart}T12:00:00`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-  });
-  return `It’s ${weekday}, so your plan is for next week, starting Monday ${monday}. We’ll fill the rest of this week too, so you’ve got meals in the meantime.`;
-}
 
 const busyNoteClass =
   "rounded-xl bg-[var(--surface-brand-subtle)] px-3 py-2 text-sm text-[var(--text-secondary)]";
 
-function ProgressDots({ step }: { step: 1 | 2 | 3 }) {
+function ProgressDots({ step }: { step: 1 | 2 }) {
   return (
-    <div className="flex items-center gap-1.5" aria-label={`Step ${step} of 3`}>
-      {[1, 2, 3].map((n) => (
+    <div className="flex items-center gap-1.5" role="img" aria-label={`Step ${step} of 2`}>
+      {[1, 2].map((n) => (
         <div
           key={n}
           className={`h-1.5 rounded-full transition-all ${
@@ -104,7 +73,7 @@ function ProgressDots({ step }: { step: 1 | 2 | 3 }) {
 }
 
 /**
- * Steps 2 and 3 once a trial has ended: recipes and planning need Pro, so
+ * Step 2 once a trial has ended: recipes and planning need Pro, so
  * the way on is to finish setup without a week. Both buttons finish setup
  * first, because until then every app page, billing included, sends the
  * account back here. For the same reason the card's own billing link is
@@ -157,43 +126,30 @@ function TrialEndedStep({
   );
 }
 
-export function FirstRunWizard({
-  profile,
-  isPro,
-  canPlan: canPlanAtLoad,
-  native,
-  recipeCount,
-  recipePreview = [],
-}: Props) {
+export function FirstRunWizard({ profile, canPlan: canPlanAtLoad, native, recipeCount, tasteGroups }: Props) {
   const router = useRouter();
-  // Also turns false if the trial ends while the wizard is open (step 3 says so).
+  // Also turns false if the trial ends while the wizard is open (planning says so).
   const [canPlan, setCanPlan] = useState(canPlanAtLoad);
-  const [step, setStep] = useState<1 | 2 | 3>(() => {
-    const s = clampFirstRunStep(profile?.onboarding_step);
-    if (s >= FIRST_RUN_STEP.WEEK) return 3;
-    if (s === FIRST_RUN_STEP.LIBRARY) return 2;
-    return 1;
-  });
+  const [step, setStep] = useState<1 | 2>(() =>
+    clampFirstRunStep(profile?.onboarding_step) >= FIRST_RUN_STEP.LIBRARY ? 2 : 1,
+  );
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [showImport, setShowImport] = useState(false);
-  const [showMoreRecipes, setShowMoreRecipes] = useState(false);
-  const [libraryCount, setLibraryCount] = useState(recipeCount);
-  // Finishing step 1 revalidates the page, which usually remounts this wizard
-  // (its key is the saved step) — recipePreview covers that case.
-  const [starterNames, setStarterNames] = useState<string[]>(recipePreview);
-  // Both of these now take a few seconds (starter recipes, and for skip a
-  // planned week), so say what is happening rather than just greying out.
-  // The ref stops a second tap from starting a second seed.
-  const [busy, setBusy] = useState<"step1" | "skip" | null>(null);
+  const [picks, setPicks] = useState<TasteId[]>([]);
+  // Planning takes a few seconds, so say what is happening rather than just
+  // greying out. The ref stops a second tap from starting a second set.
+  const [busy, setBusy] = useState<"step1" | "skip" | "week" | null>(null);
   const busyRef = useRef(false);
-  const lateWeekNote = lateWeekNoteFor(useLocalDateISO());
 
   useEffect(() => {
     trackFirstRunStepViewed(step);
   }, [step]);
 
   const dietary = initialDietaryPreferencesFromProfile(profile);
+  // Going back to add a diet can take a food off the list after it was picked.
+  const offered = new Set(tasteGroups.flatMap((g) => g.options.map((o) => o.id)));
+  const currentPicks = picks.filter((id) => offered.has(id));
+
   const tdeeDefaults: Partial<TDEEFormValues> | undefined = profile?.weight_kg
     ? {
         weightKg: Number(profile.weight_kg),
@@ -205,18 +161,11 @@ export function FirstRunWizard({
       }
     : undefined;
 
-  const goals: GoalContext = {
-    calorieTarget: profile?.daily_calorie_target ? Number(profile.daily_calorie_target) : null,
-    proteinTarget: profile?.daily_protein_target ? Number(profile.daily_protein_target) : null,
-    followsVegetarian: profile?.follows_vegetarian ?? false,
-    followsVegan: profile?.follows_vegan ?? false,
-    followsGlutenFree: profile?.follows_gluten_free ?? false,
-  };
-
-  function runBusy(kind: "step1" | "skip", work: () => Promise<void>) {
+  function runBusy(kind: "step1" | "skip" | "week", work: () => Promise<void>) {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(kind);
+    setError(null);
     startTransition(async () => {
       try {
         await work();
@@ -247,43 +196,25 @@ export function FirstRunWizard({
         setError(result.error);
         return;
       }
-      if ("starter" in result && result.starter?.seeded) {
-        setLibraryCount((n) => n + result.starter.seeded);
-        setStarterNames(result.starter.names);
-      }
       setStep(2);
-      setError(null);
     });
   }
 
-  function onLibraryComplete() {
-    startTransition(async () => {
-      const result = await finishOnboardingStep2();
-      if ("error" in result && result.error) {
-        setError(result.error);
-        return;
-      }
-      setStep(3);
-      setError(null);
-      router.refresh();
-    });
-  }
-
-  function onGenerateWeek() {
-    setError(null);
-    startTransition(async () => {
+  function onPlanWeek() {
+    runBusy("week", async () => {
       try {
-        // Success redirects, so a result here is always an error. It used to
-        // be dropped, which left the button doing nothing.
-        const result = await generateFirstRunWeekAndGrocery({ goals, localDate: toLocalISO(new Date()) });
+        // Success redirects to the planned week, so a result here is always an error.
+        const result = await planFirstWeek({ picks: currentPicks, localDate: toLocalISO(new Date()) });
         if (result && "needsPro" in result && result.needsPro) {
           setCanPlan(false);
         } else if (result && "error" in result && result.error) {
           setError(result.error);
+          // The recipes may have been made before planning failed.
+          router.refresh();
         }
       } catch (err) {
         if (err && typeof err === "object" && "digest" in err) return;
-        setError(err instanceof Error ? err.message : "Could not generate your week.");
+        setError("We couldn’t plan your week just now. Please try again.");
       }
     });
   }
@@ -301,6 +232,10 @@ export function FirstRunWizard({
     });
   }
 
+  // Step 2's own button plans a week with nothing tapped, so a skip beside it
+  // would be the same thing with a worse name. It comes back if planning fails.
+  const showSkip = step === 1 || !canPlan || error != null;
+
   return (
     <div className="flex min-h-screen flex-col bg-gradient-to-b from-[var(--header-from)] to-[var(--surface-page)]">
       {/* Slim, so step 1's form starts near the top of a phone screen. The old
@@ -313,28 +248,33 @@ export function FirstRunWizard({
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">
-              Step {step} of 3
+              Step {step} of 2
             </p>
             <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">
-              {step > 1 && !canPlan
+              {step === 2 && !canPlan
                 ? "Finish setup"
-                : step === 2 && libraryCount > 0
-                  ? "Your starter recipes"
+                : step === 2 && recipeCount > 0
+                  ? "Plan your first week"
                   : FIRST_RUN_STEP_LABELS[step]}
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={handleSkip}
-            disabled={isPending}
-            className="shrink-0 whitespace-nowrap text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
-          >
-            {busy === "skip" ? "Setting up…" : "Skip for now"}
-          </button>
+          {showSkip ? (
+            <button
+              type="button"
+              onClick={handleSkip}
+              disabled={isPending}
+              className="shrink-0 whitespace-nowrap text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+            >
+              {busy === "skip" ? "Setting up…" : "Skip for now"}
+            </button>
+          ) : null}
         </div>
 
         {error ? (
-          <p className="mb-4 rounded-xl bg-[var(--semantic-error-bg)] px-3 py-2 text-sm text-[var(--semantic-error-text)]">
+          <p
+            role="alert"
+            className="mb-4 rounded-xl bg-[var(--semantic-error-bg)] px-3 py-2 text-sm text-[var(--semantic-error-text)]"
+          >
             {error}
           </p>
         ) : null}
@@ -351,8 +291,8 @@ export function FirstRunWizard({
                 worked out. A third of sign-ups left this step having entered
                 nothing (Oct 2026) when it opened with eight diet tiles and the
                 button sat two screens down. Dietary needs are optional chips
-                just above the button: they still save before starter recipes
-                are made, which is what step 1 completing triggers. */}
+                just above the button: they still save before step 2, which
+                only offers foods that fit them. */}
             <p className="text-sm text-[var(--text-muted)]">
               About 30 seconds. We use this to size every plan and grocery list to you.
             </p>
@@ -369,159 +309,55 @@ export function FirstRunWizard({
                 </div>
               }
             />
-            {/* Under the button just pressed. */}
-            {busy === "step1" ? (
-              <p role="status" className={busyNoteClass}>
-                {canPlan ? "Adding starter recipes sized to your targets…" : "Saving your targets…"}
-              </p>
-            ) : null}
           </div>
         ) : null}
 
-        {step > 1 && !canPlan ? (
+        {step === 2 && !canPlan ? (
           <TrialEndedStep native={native} pending={isPending} onFinish={finishWithoutPlan} />
         ) : null}
 
-        {step === 2 && canPlan && libraryCount > 0 ? (
-          <div className="space-y-4">
-            <div className={`rounded-2xl px-4 py-3 text-sm ${ds.successCallout}`}>
-              <p className="font-semibold">
-                {libraryCount} recipe{libraryCount === 1 ? " is" : "s are"} ready in your library
+        {step === 2 && canPlan ? (
+          <div className="space-y-5">
+            {recipeCount > 0 ? (
+              // Came back after their recipes were made, so the picks can't change them.
+              <p className="text-sm text-[var(--text-muted)]">
+                You have {recipeCount} recipe{recipeCount === 1 ? "" : "s"}. We’ll plan your week from{" "}
+                {recipeCount === 1 ? "it" : "them"} and write your grocery list.
               </p>
-              <p className="mt-1 text-xs leading-relaxed">
-                Sized to your calorie and protein targets and your food preferences. Edit, swap or remove
-                any of them later in Recipes.
-              </p>
-              {starterNames.length ? (
-                <ul className="mt-2 space-y-0.5 text-xs">
-                  {starterNames.slice(0, 4).map((name) => (
-                    <li key={name}>• {name}</li>
-                  ))}
-                  {libraryCount > Math.min(starterNames.length, 4) ? (
-                    <li>and {libraryCount - Math.min(starterNames.length, 4)} more</li>
-                  ) : null}
-                </ul>
-              ) : null}
-            </div>
-            <Button type="button" onClick={onLibraryComplete} disabled={isPending} className="w-full">
-              Continue with {libraryCount} recipe{libraryCount === 1 ? "" : "s"}
-            </Button>
-            {/* Free starter sets fill the 10-recipe cap, so there is nothing more
-                to add on free. On Pro the AI generator is an optional extra now,
-                not the only way past this step. */}
-            {isPro ? (
-              showMoreRecipes ? (
-                <div className="rounded-2xl border border-[var(--border-default)] p-4">
-                  <FillMyLibraryModal
-                    embedded
-                    onComplete={onLibraryComplete}
-                    onClose={() => setShowMoreRecipes(false)}
-                  />
-                </div>
-              ) : (
-                <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
-                  <button
-                    type="button"
-                    onClick={() => setShowMoreRecipes(true)}
-                    className="font-medium text-[var(--brand-primary)] underline underline-offset-2"
-                  >
-                    Add more, written by AI
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowImport(true)}
-                    className="font-medium text-[var(--brand-primary)] underline underline-offset-2"
-                  >
-                    Import one from a URL
-                  </button>
-                </div>
-              )
             ) : (
-              <p className="text-center text-xs text-[var(--text-muted)]">
-                Free plan: up to 10 recipes. Pro adds unlimited library + AI weekly plans.
-              </p>
+              <>
+                <p className="text-sm text-[var(--text-muted)]">
+                  Tap a few and we’ll plan your first week around them. Not fussy? Leave it blank for a mix.
+                </p>
+                <TastePicker groups={tasteGroups} selected={currentPicks} onChange={setPicks} disabled={isPending} />
+              </>
             )}
-            {showImport ? (
-              <ImportRecipeModal
-                embedded
-                onClose={() => setShowImport(false)}
-                onImport={async () => {
-                  setShowImport(false);
-                  onLibraryComplete();
-                }}
-              />
-            ) : null}
-          </div>
-        ) : null}
-
-        {step === 2 && canPlan && libraryCount === 0 ? (
-          <div className="space-y-4">
-            <p className="text-sm text-[var(--text-muted)]">
-              Add recipes sized to your diet — or import one you already love from a URL.
-            </p>
-            <div className="rounded-2xl border border-[var(--border-default)] p-4">
-              <FillMyLibraryModal
-                firstRunCount={firstRunLibraryCount(isPro)}
-                embedded
-                firstRun
-                onComplete={onLibraryComplete}
-                onClose={() => {}}
-              />
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="button" variant="outline" onClick={() => setShowImport(true)} className="flex-1">
-                Import from URL instead
+            {/* Pinned: the choices run past the bottom of a phone screen, and the
+                way on has to be in view without scrolling through them all. */}
+            <div className="sticky bottom-0 -mx-6 space-y-2 border-t border-[var(--border-subtle)] bg-[var(--surface-card)] px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+              <Button type="button" onClick={onPlanWeek} disabled={isPending} className={`${ds.primaryBtn} h-12 w-full`}>
+                {busy === "week" ? "Planning your week…" : "Plan my week"}
               </Button>
+              {busy === "week" ? (
+                <p role="status" className={busyNoteClass}>
+                  Making your recipes, planning your meals and writing your grocery list. About 15 seconds.
+                </p>
+              ) : (
+                <p className="text-center text-xs text-[var(--text-muted)]">
+                  You can swap any meal, and add your own recipes, once it’s planned.
+                </p>
+              )}
             </div>
-            {showImport ? (
-              <ImportRecipeModal
-                embedded
-                onClose={() => setShowImport(false)}
-                onImport={async () => {
-                  setShowImport(false);
-                  onLibraryComplete();
-                }}
-              />
-            ) : null}
-            {!isPro ? (
-              <p className="text-xs text-[var(--text-muted)]">
-                Free plan: up to 10 recipes. Pro adds unlimited library + AI weekly plans.
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        {step === 3 && canPlan ? (
-          <div className="space-y-4">
-            <p className="text-sm text-[var(--text-muted)]">
-              {isPro
-                ? "We’ll generate a full week from your library and build your grocery list."
-                : "We’ll fill your week from your library using smart matching, then build your grocery list. Pro adds one-tap AI weekly plans."}
-            </p>
-            {lateWeekNote ? <p className="text-sm text-[var(--text-secondary)]">{lateWeekNote}</p> : null}
-            <Button
-              type="button"
-              onClick={onGenerateWeek}
-              disabled={isPending || recipeCount === 0}
-              className={`${ds.primaryBtn} w-full`}
-            >
-              {isPending ? "Planning your week…" : isPro ? "Generate AI week + grocery list" : "Plan my week + grocery list"}
-            </Button>
-            {recipeCount === 0 ? (
-              <p className="text-sm text-[var(--semantic-warn-text)]">Add at least one recipe in step 2 first.</p>
-            ) : null}
-            <Link href="/sample-week" className="block text-center text-sm font-medium text-[var(--brand-primary)] hover:underline">
-              Not ready? See a sample week first →
-            </Link>
           </div>
         ) : null}
 
         <div className="mt-8 flex items-center justify-between">
           <ProgressDots step={step} />
-          {step > 1 ? (
+          {step === 2 ? (
             <button
               type="button"
-              onClick={() => setStep((step - 1) as 1 | 2 | 3)}
+              onClick={() => setStep(1)}
+              disabled={isPending}
               className="text-sm font-medium text-[var(--brand-primary)]"
             >
               ← Back

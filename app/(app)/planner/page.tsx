@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -23,8 +24,10 @@ import { getFastingSettings } from "@/lib/fasting/server";
 import { fastingDayCalorieTarget, fastingDayIndexes, timesForDay } from "@/lib/fasting/settings";
 import { MEAL_TYPES } from "@/types";
 import { AutoPlannedWeekNote } from "@/components/planner/AutoPlannedWeekNote";
+import { FirstWeekReadyNote } from "@/components/planner/FirstWeekReadyNote";
+import { FirstRunWelcomeAnalytics } from "@/components/onboarding/FirstRunWelcomeAnalytics";
 
-type Props = { searchParams: Promise<{ week?: string }> };
+type Props = { searchParams: Promise<{ week?: string; welcome?: string; rest?: string }> };
 
 export const dynamic = "force-dynamic";
 // The AI week plan is a server action posted to this page, so it runs under
@@ -167,6 +170,8 @@ export default async function PlannerPage({ searchParams }: Props) {
  const autoPlan = mealPlan as { auto_planned_at?: string | null; auto_plan_seen_at?: string | null } | null;
  const showAutoWeekNote =
  !readOnly && Boolean(autoPlan?.auto_planned_at) && !autoPlan?.auto_plan_seen_at && filledDays.length > 0;
+ // Straight from setup (planFirstWeek in app/onboarding/actions.ts).
+ const showFirstWeekNote = params.welcome === "1" && !readOnly && filledDays.length > 0;
  let microAnalysis: Awaited<ReturnType<typeof getWeeklyMicroAnalysis>> = null;
  if (access.hasPro && mealPlanId) {
  try {
@@ -198,6 +203,22 @@ export default async function PlannerPage({ searchParams }: Props) {
  </div>
 
  <div className={`${ds.mobileGutter} ${ds.overlap} space-y-4 ${ds.pageContent}`}>
+ {params.welcome === "1" ? (
+ <Suspense fallback={null}>
+ <FirstRunWelcomeAnalytics />
+ </Suspense>
+ ) : null}
+ {showFirstWeekNote && mealPlanId ? (
+ <FirstWeekReadyNote
+ mealPlanId={mealPlanId}
+ weekStart={weekStartISO}
+ isNextWeek={!currentWeek}
+ restOfWeekPlanned={params.rest === "1"}
+ calorieTarget={dailyCalorieTarget}
+ proteinTarget={dailyProteinTarget}
+ />
+ ) : null}
+
  {readOnly ? (
  <UpgradeCard
  placement="planner"

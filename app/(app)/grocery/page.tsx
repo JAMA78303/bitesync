@@ -17,7 +17,7 @@ import { nativeWithoutPurchases } from "@/lib/native/server";
 
 type Props = {
  /** `welcome=1` is the end of setup: the first planned week's list. */
- searchParams: Promise<{ week?: string; plan?: string; welcome?: string }>;
+ searchParams: Promise<{ week?: string; plan?: string; ready?: string }>;
 };
 
 export const dynamic = "force-dynamic";
@@ -136,7 +136,7 @@ export default async function GroceryPage({ searchParams }: Props) {
  <div className={`${ds.mobileGutter} ${ds.overlap} space-y-2`}>
  {/* The moment someone has just planned their first week is when a
  reminder for the next one makes most sense. */}
- {params.welcome === "1" ? <WeeklyHabitCard placement="welcome" /> : null}
+ {params.ready === "1" ? <WeeklyHabitCard placement="welcome" /> : null}
  <GroceryChecklist items={groceryItems} mealPlanId={mealPlanId} />
  {mealPlanId ? (
  <div className="pt-4">

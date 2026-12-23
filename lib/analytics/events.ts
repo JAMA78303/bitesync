@@ -59,8 +59,9 @@ export function trackReviewPromptRequested(daysUsed: number) {
   sendAppEvent("review_prompt_requested", { days_used: daysUsed });
 }
 
-export function trackFirstRunCompleted() {
-  sendAppEvent("first_run_completed");
+/** picks: how many foods and dishes they tapped on "What do you like eating?". */
+export function trackFirstRunCompleted(picks: number) {
+  sendAppEvent("first_run_completed", { picks });
 }
 
 export function trackWeekGenerated(source: "ai" | "heuristic" | "manual") {
