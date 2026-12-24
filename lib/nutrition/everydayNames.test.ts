@@ -65,11 +65,14 @@ for (const [from, to] of [
   ["pink lady apple", "apple"],
   ["napa cabbage", "chinese cabbage"],
   ["pita bread", "pitta bread"],
+  ["sweet corn", "sweetcorn"],
+  ["sweet peas", "peas"],
+  ["sweet cherries", "cherries"],
 ] as const) {
   eq(toUkFoodWords(from), to, `toUkFoodWords("${from}")`);
 }
 // Words that only look American: the food must not change.
-for (const same of ["prawn crackers", "shrimp paste", "pepper", "cornbread", "eggs", "chilli con carne"]) {
+for (const same of ["prawn crackers", "shrimp paste", "pepper", "cornbread", "eggs", "chilli con carne", "sweet potato", "sweet chilli sauce", "sweetcorn"]) {
   eq(toUkFoodWords(same), same, `toUkFoodWords("${same}") leaves it alone`);
 }
 
@@ -89,18 +92,20 @@ for (const [name, code] of [
 ] as const) {
   if (code) eq(everydayCofidCode(name), code, `"${name}"`);
 }
-// Potatoes. A baking potato is weighed raw, like any other potato; a baked or
-// jacket potato is weighed cooked. "baking potato" took "Sweet potato, baked".
+// Rewriting "sweet onion" to "onion" gave bare "onion" that entry's row and moved 50 saved recipes.
+eq(everydayCofidCode("onion"), null, `"onion"`);
+// Potatoes, white and sweet. One for baking is weighed raw, like any other; a
+// baked or jacket potato is weighed cooked. "baking potato" took "Sweet potato, baked".
 for (const [code, potatoes] of [
-  ["13-490", ["potatoes", "baking potato", "baking potatoes", "large baking potato", "large baking potatoes", "Maris Piper potato", "King Edward potatoes", "russet potato", "Idaho potatoes"]],
+  ["13-490", ["potatoes", "baking potato", "baking potatoes", "large baking potato", "large baking potatoes", "Maris Piper potato", "King Edward potatoes", "russet potato", "Idaho potatoes", "Désirée potatoes", "rooster potatoes"]],
   ["13-491", ["baked potato", "baked potatoes", "large baked potato", "jacket potato", "jacket potatoes"]],
-  ["13-646", ["sweet potato", "sweet potatoes", "large sweet potato", "cooked sweet potato", "mashed sweet potatoes"]],
+  ["13-495", ["new potatoes", "waxy potatoes", "anya potatoes"]],
+  ["13-533", ["potato waffles", "frozen potato waffles"]],
+  ["13-534", ["sautéed potatoes", "oven roasted potatoes"]],
+  ["13-646", ["sweet potato", "sweet potatoes", "large sweet potato", "baking sweet potatoes", "sweet baking potato", "cooked sweet potato", "mashed sweet potatoes"]],
   ["13-672", ["baked sweet potato", "baked sweet potatoes", "roasted sweet potato", "roast sweet potatoes", "sweet jacket potato"]],
 ] as const) {
   for (const name of potatoes) eq(everydayCofidCode(name), code, `"${name}"`);
-}
-for (const name of ["baking sweet potato", "sweet baking potato"]) {
-  assert(everydayCofidCode(name) !== "13-490", `"${name}" is not a white potato`);
 }
 eq(findWorldFood("corn tortillas")?.name, "corn tortilla", "corn tortillas");
 eq(findWorldFood("sour cream")?.name, "soured cream", "sour cream");

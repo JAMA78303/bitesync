@@ -149,7 +149,7 @@ export const WORLD_FOODS: readonly WorldFood[] = [
   },
   {
     name: "gnocchi",
-    aliases: ["potato gnocchi", "gnocchi potato", "fresh gnocchi", "gnocchi spinach", "spinach gnocchi", "mini gnocchi"],
+    aliases: ["potato gnocchi", "gnocchi potato", "fresh gnocchi", "gnocchi spinach", "spinach gnocchi", "mini gnocchi", "sweet potato gnocchi"],
     source: "Tesco Gnocchi 500g label (273961567). Was 420 kcal and 13 g fat",
     per_100g: row(164, 3.5, 36.1, 0.3, 1.7, 0.4, 264, 0.2),
   },

@@ -1400,3 +1400,76 @@ console.log("OK: 17 Nov 2026 vinegars, dishes and foods CoFID lacks");
   if (lookupNutrition("light mascarpone")?.name !== "mascarpone") throw new Error("17 Dec local: light mascarpone");
 }
 console.log("OK: 17 Dec 2026 sourced rows and their everyday names");
+
+// 24 Dec 2026: potato, sweet potato and "sweet" names nobody listed. These are
+// the rows the lookup fetches, in its order.
+{
+  const rows = (group: string, names: string[]): CofidCandidate[] =>
+    names.map((food_name) => ({ food_code: food_name, food_name, food_group: group, matchKind: "partial" }));
+  const candidates = [
+    ...rows("SEC", ["Sweets, boiled", "Sweets, chew sweets", "Sweets, sherbert"]),
+    ...rows("DR", ["Potatoes, duchesse"]),
+    ...rows("DAE", [
+      "Potatoes, new and salad, boiled in unsalted water, flesh and skin",
+      "Potatoes, new and salad, flesh only, raw",
+      "Potatoes, new, frozen, `roast' in corn oil",
+    ]),
+    ...rows("DAM", [
+      "Potatoes, old, baked, flesh and skin",
+      "Potatoes, old, baked, flesh only",
+      "Potatoes, old, boiled in salted water, flesh only",
+      "Potatoes, old, boiled in unsalted water, flesh only",
+      "Potatoes, old, mashed with butter",
+    ]),
+    ...rows("DG", [
+      "Sweet potato, baked",
+      "Sweet potato, flesh only, boiled in unsalted water",
+      "Sweet potato, raw, flesh only",
+      "Sweet potato, steamed",
+      "Sweet potato, wedges, flesh and skin, baked in rapeseed oil",
+    ]),
+  ];
+  const potato = "Potatoes, old, boiled in unsalted water, flesh only";
+  const jacket = "Potatoes, old, baked, flesh and skin";
+  const sweet = "Sweet potato, flesh only, boiled in unsalted water";
+  const sweetBaked = "Sweet potato, baked";
+  for (const [query, expected] of [
+    // These took "Potatoes, duchesse".
+    ["estima potatoes", potato],
+    ["leftover potatoes", potato],
+    ["steamed potatoes", potato],
+    ["sweet chilli potatoes", potato],
+    ["crispy potatoes", jacket],
+    ["mashed potatoes", "Potatoes, old, mashed with butter"],
+    // …which is still right for the dish, and the nearest row for these.
+    ["duchesse potatoes", "Potatoes, duchesse"],
+    ["dauphinoise potatoes", "Potatoes, duchesse"],
+    // These took "Sweets, boiled", or a white potato.
+    ["purple sweet potato", sweet],
+    ["orange sweet potatoes", sweet],
+    ["sweet potatoes, peeled and cubed", sweet],
+    ["air fried sweet potato", sweetBaked],
+    ["purple sweet potatoes, roasted", sweetBaked],
+    ["steamed sweet potato", "Sweet potato, steamed"],
+    ["sweet potato wedges", "Sweet potato, wedges, flesh and skin, baked in rapeseed oil"],
+    // The confectionery itself.
+    ["boiled sweets", "Sweets, boiled"],
+  ] as const) {
+    const best = pickBestCofidCandidate(query, candidates)?.food_name;
+    if (best !== expected) throw new Error(`24 Dec: "${query}" → ${best ?? null}, expected ${expected}`);
+  }
+  // A white potato never takes a sweet potato row, nor the other way round,
+  // and a sweet pepper is never a boiled sweet, even with nothing else to take.
+  const only = (food_name: string) => rows("DG", [food_name]);
+  for (const [query, food_name] of [
+    ["baking potato", "Sweet potato, baked"],
+    ["purple sweet potato", potato],
+    ["roasted sweet potato", "Sweets, boiled"],
+    ["sweet pepper", "Sweets, boiled"],
+    ["sweet paprika", "Sweets, boiled"],
+  ] as const) {
+    const best = pickBestCofidCandidate(query, only(food_name));
+    if (best) throw new Error(`24 Dec: "${query}" took ${best.food_name}`);
+  }
+}
+console.log("OK: 24 Dec 2026 potatoes, sweet potatoes and sweets");

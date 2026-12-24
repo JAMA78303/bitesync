@@ -202,7 +202,7 @@ function rewriteToCofidVocabulary(query: string): string {
   q = q.replace(/^(?:jarred |tomato )?pasta sauce(?: jar)?$/, "sauce pasta tomato based napoletana");
   // Sweet peppers are CoFID's "Pepper, capsicum, …"; "bell pepper" took
   // "Pepper, black". Peppercorns are black pepper ("peppercorns" took sweetcorn).
-  q = q.replace(/\bbell peppers?\b/g, "pepper capsicum");
+  q = q.replace(/\b(?:bell|sweet) peppers?\b/g, "pepper capsicum");
   q = q.replace(/(?<!\b(?:pink|green|sichuan|szechuan)\s)\b(?:black\s+)?peppercorns?\b/g, "black pepper");
   // Rich tea is CoFID's "Biscuits, semi-sweet"; a teacake is a currant bun. Both
   // took "Tea, green, infusion" (0 kcal).
@@ -588,6 +588,38 @@ function minceQueryAdjustment(query: string, normalisedFood: string): number {
   if (/\bchicken\b/.test(query) && isAcceptableChickenMinceProxy(normalisedFood)) return 200;
   if (/\b(casseroled|skin|roast|fried|nugget|kiev|goujon)\b/.test(normalisedFood)) return -950;
   return -750;
+}
+
+/**
+ * The potato itself, however it is described: "rooster potatoes", "sweet
+ * potatoes, peeled and cubed". Not a dish or product made of it ("potato
+ * rosti", "sweet potato soup", "dauphinoise potatoes").
+ */
+function isPlainPotatoQuery(query: string): boolean {
+  if (/\b(?:duchesse?|dauphinoise|gratin|scalloped)\b/.test(query)) return false;
+  return /\bpotato(?:es)?(?:$|\s*,|\s+(?:with|in)\b)/.test(query);
+}
+
+/**
+ * A potato described by anything but how it was cooked ("rooster potatoes",
+ * "purple sweet potato") is costed like plain "potatoes": boiled. One cooked
+ * in dry heat takes the baked row, which has no oil in it; recipes list the
+ * oil as its own ingredient. Rows cooked in oil lose unless the name says so:
+ * "sweet potatoes, peeled and cubed" took the oily wedges for the word "and".
+ */
+function potatoPrepAdjustment(query: string, normalisedFood: string): number {
+  if (!/\bpotato(?:es)?\b/.test(query) || !/^(?:sweet )?potato(?:es)?\b/.test(normalisedFood)) return 0;
+  if (isFatAddedPrepMismatch(query, normalisedFood)) return -400;
+  if (!isPlainPotatoQuery(query)) return 0;
+  const sweet = /^sweet\b/.test(normalisedFood);
+  const dryHeat = /\b(?:baked|jacket|grilled|air[- ]fried|crispy|hasselback|stuffed|loaded)\b/.test(query);
+  if (dryHeat || (sweet && /\broast(?:ed)?\b/.test(query))) {
+    return (sweet ? /\bbaked$/ : /\bbaked, flesh and skin$/).test(normalisedFood) ? 150 : 0;
+  }
+  // CoFID has its own rows for these.
+  if (/\b(?:raw|microwaved?|roast|roasted|fried|wedges?)\b/.test(query)) return 0;
+  if ((sweet ? /\bsteamed\b/ : /\b(?:mash|mashed|new|baby|salad)\b/).test(query)) return 0;
+  return /\bboiled in unsalted water\b/.test(normalisedFood) ? 150 : 0;
 }
 
 /** "Spaghetti" is pasta, not spaghetti squash, unless the user said squash. */
@@ -1175,6 +1207,44 @@ export function isSpringRollMismatch(query: string, foodName: string): boolean {
   return !/\bspring rolls?\b/.test(normalizeForMatch(foodName));
 }
 
+/** "sweet potato", "sweet jacket potato", "potatoes, sweet". Not "sweet chilli potatoes". */
+const SWEET_POTATO_PATTERN =
+  /\bsweet (?:(?:baking|baked|jacket|roast|roasted|mashed|new|white|red|purple|orange) )?potato(?:es)?\b|\bpotato(?:es)?,? sweet\b/;
+
+/**
+ * Sweet potato and white potato are different foods. "purple sweet potato"
+ * fetched only white potato rows, and "baking potato" took "Sweet potato, baked".
+ */
+export function isSweetPotatoMismatch(query: string, foodName: string): boolean {
+  const q = normalizeCofidQuery(query);
+  const f = normalizeForMatch(foodName);
+  if (!/\bpotato(?:es)?\b/.test(q)) return false;
+  if (SWEET_POTATO_PATTERN.test(q)) return !/\bsweet potato(?:es)?\b/.test(f);
+  return /^sweet potato(?:es)?\b/.test(f);
+}
+
+/**
+ * "Sweets, boiled" is confectionery. "Sweet" on its own describes a food, but
+ * its plural is how CoFID files boiled sweets, so sweet pepper, sweet corn,
+ * sweet paprika and "roasted sweet potato" were all costed as sugar (327 kcal
+ * per 100 g, no protein).
+ */
+export function isConfectioneryMismatch(query: string, foodName: string): boolean {
+  if (!/^sweets\b/.test(normalizeForMatch(foodName))) return false;
+  return !/\bsweets\b|^(?:boiled |chewy? )?sweet$/.test(normalizeCofidQuery(query));
+}
+
+/**
+ * Duchesse potatoes are piped mash with egg and butter. It is CoFID's first
+ * "Potatoes, …" row and its shortest name, so any variety it doesn't know
+ * ("desiree potatoes", "rooster potatoes") took it. Dishes keep it: for
+ * dauphinoise or rosti, which CoFID doesn't have, it is the nearest row.
+ */
+export function isDuchesseMismatch(query: string, foodName: string): boolean {
+  if (!/\bduchesse\b/.test(normalizeForMatch(foodName))) return false;
+  return isPlainPotatoQuery(normalizeCofidQuery(query));
+}
+
 /**
  * Foods CoFID has no row for, each with the local row (from a UK label) that
  * answers instead. Their best-scoring CoFID row was another food:
@@ -1271,6 +1341,9 @@ export function isDifferentFoodRow(query: string, foodName: string): boolean {
     isKievMismatch(query, foodName) ||
     isVinegarMismatch(query, foodName) ||
     isSpringRollMismatch(query, foodName) ||
+    isSweetPotatoMismatch(query, foodName) ||
+    isConfectioneryMismatch(query, foodName) ||
+    isDuchesseMismatch(query, foodName) ||
     isNoCofidRowFood(query)
   );
 }
@@ -1386,6 +1459,7 @@ export function scoreCofidMatch(
   score += staplePrepAdjustment(q, f);
   score += minceQueryAdjustment(q, f);
   score += pastaQueryAdjustment(q, foodName);
+  score += potatoPrepAdjustment(q, f);
   score += breadcrumbQueryAdjustment(q, foodName);
   score += mushroomQueryAdjustment(q, foodName);
   score += rawMeatAdjustment(q, foodName);

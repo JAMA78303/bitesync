@@ -317,6 +317,22 @@ async function collectCofidCandidates(
     );
   }
 
+  // The lookups above fetch by one word, so "purple sweet potato" fetched
+  // "Sweets, …" and "Potatoes, …" but none of the five "Sweet potato, …" rows.
+  if (/\bsweet\b/.test(normalised) && /\bpotato(?:es)?\b/.test(normalised)) {
+    pending.push(
+      Promise.resolve(
+        supabase
+          .from("cofid_foods")
+          .select(COFID_CANDIDATE_SELECT)
+          .ilike("food_name", "Sweet potato,%")
+          .order("id")
+          .limit(10)
+          .then(({ data }) => ({ kind: "partial" as const, data })),
+      ),
+    );
+  }
+
   const results = await Promise.all(pending);
   for (const { kind, data } of results) {
     addCandidates(candidates, seen, data, kind);
