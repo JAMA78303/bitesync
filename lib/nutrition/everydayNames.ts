@@ -192,7 +192,9 @@ export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
   { code: "14-382", row: "Cherries, flesh and skin, raw", names: ["cherry"] },
   { code: "14-350", row: "Grapes, average", names: ["grape"] },
   { code: "14-129", row: "Lemons, peeled, flesh only", names: ["lemon"] },
-  { code: "13-646", row: "Sweet potato, flesh only, boiled in unsalted water", names: ["sweet potato"] },
+  // "roasted sweet potato" and "mashed sweet potato" took "Sweets, boiled", 327 kcal per 100 g.
+  { code: "13-646", row: "Sweet potato, flesh only, boiled in unsalted water", names: ["sweet potato", "boiled sweet potato", "cooked sweet potato", "mashed sweet potato", "sweet potato mash", "sweet potato puree"] },
+  { code: "13-672", row: "Sweet potato, baked", names: ["baked sweet potato", "roasted sweet potato", "roast sweet potato", "sweet jacket potato", "jacket sweet potato"] },
   { code: "17-833", row: "Coffee, infusion, average", names: ["coffee", "black coffee", "filter coffee"] },
   { code: "17-165", row: "Tea, black, infusion, average", names: ["tea", "black tea"] },
   { code: "11-947", row: "Bread, seeded", names: ["rye bread"] },
@@ -228,7 +230,9 @@ export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
   // Hass is the avocado shops sell; "avocado" took the watery Fuerte.
   { code: "14-386", row: "Avocado, Hass, flesh only", names: ["avocado", "hass avocado", "avocado flesh"] },
   // Plurals took "Sweet potato and onion layer" and "Potatoes, duchesse".
-  { code: "13-490", row: "Potatoes, old, boiled in unsalted water, flesh only", names: ["potato", "white potato", "maris piper", "maris piper potato", "king edward potato", "russet potato", "yukon gold potato", "red potato", "floury potato", "boiled potato"] },
+  // "baking potato" took "Sweet potato, baked". It is weighed raw, so it goes
+  // with the other raw potatoes; a baked or jacket potato is weighed cooked (13-491).
+  { code: "13-490", row: "Potatoes, old, boiled in unsalted water, flesh only", names: ["potato", "white potato", "maris piper", "maris piper potato", "king edward potato", "russet potato", "yukon gold potato", "red potato", "floury potato", "boiled potato", "baking potato", "idaho potato"] },
   { code: "13-495", row: "Potatoes, new and salad, boiled in unsalted water, flesh and skin", names: ["new potato", "baby potato", "salad potato", "charlotte potato", "baby new potato", "fingerling potato", "jersey royal", "jersey royal potato"] },
   { code: "13-486", row: "Potato chips, fine cut, from fast food outlets", names: ["french fries", "fries"] },
   { code: "13-598", row: "Potato powder, instant, raw", names: ["instant mash", "instant mashed potato", "instant mash powder", "mashed potato flakes", "potato flakes"] },

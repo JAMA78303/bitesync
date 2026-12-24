@@ -89,6 +89,19 @@ for (const [name, code] of [
 ] as const) {
   if (code) eq(everydayCofidCode(name), code, `"${name}"`);
 }
+// Potatoes. A baking potato is weighed raw, like any other potato; a baked or
+// jacket potato is weighed cooked. "baking potato" took "Sweet potato, baked".
+for (const [code, potatoes] of [
+  ["13-490", ["potatoes", "baking potato", "baking potatoes", "large baking potato", "large baking potatoes", "Maris Piper potato", "King Edward potatoes", "russet potato", "Idaho potatoes"]],
+  ["13-491", ["baked potato", "baked potatoes", "large baked potato", "jacket potato", "jacket potatoes"]],
+  ["13-646", ["sweet potato", "sweet potatoes", "large sweet potato", "cooked sweet potato", "mashed sweet potatoes"]],
+  ["13-672", ["baked sweet potato", "baked sweet potatoes", "roasted sweet potato", "roast sweet potatoes", "sweet jacket potato"]],
+] as const) {
+  for (const name of potatoes) eq(everydayCofidCode(name), code, `"${name}"`);
+}
+for (const name of ["baking sweet potato", "sweet baking potato"]) {
+  assert(everydayCofidCode(name) !== "13-490", `"${name}" is not a white potato`);
+}
 eq(findWorldFood("corn tortillas")?.name, "corn tortilla", "corn tortillas");
 eq(findWorldFood("sour cream")?.name, "soured cream", "sour cream");
 eq(findWorldFood("sour cream and onion crisps"), null, "only whole names match");
