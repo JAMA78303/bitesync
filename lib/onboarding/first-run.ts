@@ -1,4 +1,8 @@
-/** Guided first-run step indices stored on `profiles.onboarding_step`. */
+/**
+ * Guided first-run step indices stored on `profiles.onboarding_step`. Setup has
+ * two screens: the goal, then what they like eating (LIBRARY). WEEK was a third
+ * screen until December 2026; an account saved there resumes on the second.
+ */
 export const FIRST_RUN_STEP = {
   GOAL: 1,
   LIBRARY: 2,
@@ -8,10 +12,9 @@ export const FIRST_RUN_STEP = {
 
 export type FirstRunStep = (typeof FIRST_RUN_STEP)[keyof typeof FIRST_RUN_STEP];
 
-export const FIRST_RUN_STEP_LABELS: Record<1 | 2 | 3, string> = {
+export const FIRST_RUN_STEP_LABELS: Record<1 | 2, string> = {
   1: "Set your goal",
-  2: "Fill your library",
-  3: "Generate your week",
+  2: "What do you like eating?",
 };
 
 /**

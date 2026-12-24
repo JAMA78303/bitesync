@@ -34,6 +34,8 @@ import {
 import { isIngredientPileSnack } from "@/lib/recipes/snackRecipeQuality";
 import { stepsMentionUnlistedIngredients } from "@/lib/recipes/stepIngredientAlignment";
 import { validateRecipeCoherence } from "@/lib/recipes/recipeCoherence";
+import { INGREDIENT_CATALOG } from "@/lib/recipes/ingredientRoles";
+import type { SlotTaste } from "@/lib/onboarding/tastes";
 
 export type HybridRecipeDraft = {
   name: string;
@@ -69,6 +71,8 @@ export type GenerateHybridRecipeInput = {
   microFocusKey?: string;
   /** Planner snacks: only persist when the full LLM recipe (title + steps) succeeds. */
   requireFullLlmRecipe?: boolean;
+  /** What this person said they like eating (lib/onboarding/tastes.ts). */
+  taste?: SlotTaste;
 };
 
 /** Headroom under SNACK_MAX_CALORIES for the scaler's closest-fit rounding. */
@@ -77,6 +81,23 @@ const SNACK_CEILING_MARGIN = 20;
 const MAX_DEDUPE_RETRIES = 16;
 const MAX_FORCE_FILL_ATTEMPTS = 10;
 const MEAL_PROTEIN_FLOOR_RATIO = 0.95;
+/**
+ * Attempts that stick to a picked dish and food. After these the closest one
+ * found is used even if it is short of the meal's protein (the week is what has
+ * to reach its target, not each meal); with none at all, the dish goes first.
+ */
+const TASTE_ATTEMPTS = 8;
+const TASTE_FOOD_ONLY_ATTEMPTS = 12;
+
+const SALAD_TEMPLATE_ID = "protein-salad";
+
+const MEAT_NAMES = INGREDIENT_CATALOG.filter((d) => d.proteinAxis === "meat").map((d) => d.name);
+
+/** Pescatarian has no flag of its own in HardDietConstraints, so meat is ruled out by name. */
+function proteinsToAvoid(input: GenerateHybridRecipeInput): string[] {
+  const picked = input.taste?.avoidProteinNames ?? [];
+  return input.hard.dietaryPreferences.includes("pescatarian") ? [...new Set([...picked, ...MEAT_NAMES])] : picked;
+}
 
 /**
  * Ceiling on Claude calls for one slot, across every retry path below.
@@ -190,7 +211,9 @@ async function buildDraftFromIngredients(
   templateId?: string,
 ): Promise<HybridRecipeDraft | null> {
   let name = composedName;
-  const templateSteps = buildMethodStepsFromIngredients(ingredients, ctx.slot.mealSlot);
+  const templateSteps = buildMethodStepsFromIngredients(ingredients, ctx.slot.mealSlot, {
+    salad: templateId === SALAD_TEMPLATE_ID,
+  });
   let intro = `A balanced ${mealLabel(ctx.slot.mealSlot).toLowerCase()} built from your nutrition targets and UK-style portions.`;
   let steps = templateSteps;
   let source: HybridRecipeDraft["source"] = "db";
@@ -329,7 +352,14 @@ async function generateDraftForSlot(
     llmBudget,
   };
 
+  const avoidProteinNames = proteinsToAvoid(input);
+  const avoidTemplateIds = input.taste?.avoidTemplateIds ?? [];
+  let bestForTaste: HybridRecipeDraft | null = null;
+
   for (let attempt = 0; attempt < MAX_DEDUPE_RETRIES; attempt++) {
+    if (attempt === TASTE_ATTEMPTS && bestForTaste) return bestForTaste;
+    const onlyTemplateId = attempt < TASTE_ATTEMPTS ? input.taste?.templateId : undefined;
+    const onlyProteinName = attempt < TASTE_FOOD_ONLY_ATTEMPTS ? input.taste?.proteinName : undefined;
     const variantSeed =
       (input.slot.variantSeed ^ (attempt * 0x517cc1b7) ^ (attempt << 12) ^ (attempt * 0x85ebca6b)) >>> 0;
     const excludeCount = excludeTemplateCountForAttempt(attempt, allExcludeTemplateIds.length);
@@ -347,7 +377,11 @@ async function generateDraftForSlot(
       proteinAxis: relaxProteinAxis ? undefined : flags.proteinAxis,
       microFocusKey: input.microFocusKey,
       composedSnackOnly: input.slot.mealSlot === "snack",
-      excludeTemplateIds,
+      // A picked dish is meant to come round again, with other ingredients.
+      excludeTemplateIds: onlyTemplateId ? [] : [...excludeTemplateIds, ...avoidTemplateIds],
+      onlyTemplateId,
+      onlyProteinName,
+      avoidProteinNames,
     });
     if (!composed) continue;
 
@@ -388,6 +422,13 @@ async function generateDraftForSlot(
       draft.achievedProteinG < targetMealProteinG * MEAL_PROTEIN_FLOOR_RATIO &&
       attempt < MAX_DEDUPE_RETRIES - 2
     ) {
+      if (
+        attempt < TASTE_ATTEMPTS &&
+        (onlyTemplateId || onlyProteinName) &&
+        draft.achievedProteinG > (bestForTaste?.achievedProteinG ?? 0)
+      ) {
+        bestForTaste = draft;
+      }
       continue;
     }
 
@@ -440,7 +481,8 @@ async function generateDraftForSlot(
       proteinAxis: attempt >= 4 ? undefined : flags.proteinAxis,
       microFocusKey: input.microFocusKey,
       composedSnackOnly: input.slot.mealSlot === "snack",
-      excludeTemplateIds: attempt >= 2 ? [] : allExcludeTemplateIds.slice(0, 1),
+      excludeTemplateIds: [...(attempt >= 2 ? [] : allExcludeTemplateIds.slice(0, 1)), ...avoidTemplateIds],
+      avoidProteinNames,
     });
     if (!composed) continue;
 

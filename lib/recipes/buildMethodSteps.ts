@@ -239,11 +239,73 @@ function mainProtein(ingredients: RecipeIngredientInput[]): string | null {
   return null;
 }
 
+/** How to cook the main protein, or null when there is nothing to cook. */
+function cookProteinStep(protein: string): string | null {
+  if (/peanut butter/i.test(protein)) return null;
+  if (/egg/i.test(protein)) return `Beat or fry the eggs until cooked to your liking.`;
+  if (/yoghurt|yogurt|cottage/i.test(protein)) return `Spoon the ${protein} into a bowl — no cooking needed.`;
+  if (/cod|haddock|salmon|mackerel|sea bass|trout|tilapia|tuna/i.test(protein)) {
+    return `Season the ${protein} and pan-fry or bake for 10–12 minutes, until it flakes easily.`;
+  }
+  if (/mince/i.test(protein)) return `Brown the ${protein} in a hot pan, breaking it up, until cooked through.`;
+  if (/tofu/i.test(protein)) return `Press and cube the ${protein}, then fry until golden on all sides.`;
+  if (/lentils|chickpeas/i.test(protein)) return `Rinse the ${protein} and warm through.`;
+  if (/shrimp|prawn/i.test(protein)) return `Fry the ${protein} for 2–3 minutes a side, until pink and opaque.`;
+  // "until safe to eat" reads like a warning label, not a recipe.
+  return `Season the ${protein} and cook through, turning once, until done.`;
+}
+
+/**
+ * A salad's vegetables stay raw. The general steps cooked them "until tender"
+ * and never said to toss or dress anything, so the coherence check threw out
+ * every salad the templates made.
+ */
+function buildSaladSteps(ingredients: RecipeIngredientInput[]): string[] {
+  const steps: string[] = [];
+  const grain = findIngredient(ingredients, /quinoa|rice|pasta|couscous|bulgur/);
+  if (grain) {
+    const cooked = grain.unit === "g" ? cookedWeightFor(grain.name, grain.quantity) : null;
+    steps.push(
+      `Cook ${formatQty(grain)} ${titleCase(grain.name)} according to pack instructions${
+        cooked != null ? ` (about ${cooked}g once cooked)` : ""
+      }, then leave to cool.`,
+    );
+  }
+
+  const protein = mainProtein(ingredients);
+  if (protein && /egg/i.test(protein)) {
+    steps.push(`Boil the eggs for 8–10 minutes, cool under cold water, then peel and halve.`);
+  } else if (protein && /lentils|chickpeas/i.test(protein)) {
+    steps.push(`Rinse and drain the ${protein}.`);
+  } else {
+    const step = protein ? cookProteinStep(protein) : null;
+    if (step) steps.push(step);
+  }
+
+  const raw = ingredients.filter((i) => VEG_PATTERN.test(i.name.toLowerCase().split(/\s+/).map(singular).join(" ")));
+  if (raw.length) {
+    const names = raw.map((i) => titleCase(i.name));
+    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+    steps.push(`Wash the ${list}, and chop or slice into bite-sized pieces.`);
+  }
+
+  const oil = findIngredient(ingredients, /\boil\b/);
+  steps.push(
+    oil
+      ? `Toss everything in a large bowl with ${formatQty(oil)} ${titleCase(oil.name)}, season, and serve.`
+      : `Toss everything together in a large bowl, season, and serve.`,
+  );
+  return appendStepsForOrphanIngredients(steps, ingredients);
+}
+
 /** Deterministic method steps from drafted ingredients (DB path — no LLM required). */
 export function buildMethodStepsFromIngredients(
   ingredients: RecipeIngredientInput[],
   mealSlot: GoalMealSlot,
+  options: { salad?: boolean } = {},
 ): string[] {
+  if (options.salad) return buildSaladSteps(ingredients);
+
   const toastSteps = buildToastSteps(ingredients);
   if (toastSteps) {
     return appendStepsForOrphanIngredients(toastSteps, ingredients);
@@ -262,28 +324,8 @@ export function buildMethodStepsFromIngredients(
   // No "gather and weigh ingredients" opener — it is filler, not a cooking step.
   const steps: string[] = [];
 
-  if (protein && !/peanut butter/i.test(protein)) {
-    if (/egg/i.test(protein)) {
-      steps.push(`Beat or fry the eggs until cooked to your liking.`);
-    } else if (/yoghurt|yogurt|cottage/i.test(protein)) {
-      steps.push(`Spoon the ${protein} into a bowl — no cooking needed.`);
-    } else if (/cod|haddock|salmon|mackerel|sea bass|trout|tilapia|tuna/i.test(protein)) {
-      steps.push(
-        `Season the ${protein} and pan-fry or bake for 10–12 minutes, until it flakes easily.`,
-      );
-    } else if (/mince/i.test(protein)) {
-      steps.push(`Brown the ${protein} in a hot pan, breaking it up, until cooked through.`);
-    } else if (/tofu/i.test(protein)) {
-      steps.push(`Press and cube the ${protein}, then fry until golden on all sides.`);
-    } else if (/lentils|chickpeas/i.test(protein)) {
-      steps.push(`Rinse the ${protein} and warm through.`);
-    } else if (/shrimp|prawn/i.test(protein)) {
-      steps.push(`Fry the ${protein} for 2–3 minutes a side, until pink and opaque.`);
-    } else {
-      // "until safe to eat" reads like a warning label, not a recipe.
-      steps.push(`Season the ${protein} and cook through, turning once, until done.`);
-    }
-  }
+  const proteinStep = protein ? cookProteinStep(protein) : null;
+  if (proteinStep) steps.push(proteinStep);
 
   if (veg.length) {
     steps.push(`Cook or prepare ${veg.slice(0, 2).join(" and ")} until tender.`);

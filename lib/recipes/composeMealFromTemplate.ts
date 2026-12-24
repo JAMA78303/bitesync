@@ -113,7 +113,15 @@ function candidatesForSlot(
     list = list.filter((d) => !not.includes(d.name.toLowerCase()));
   }
   list = list.filter((d) => !usedNames.has(d.name.toLowerCase()));
-  if (slot.role === "protein") list = applyProteinAxis(list, opts);
+  if (slot.role === "protein" && axisApplies(opts.mealSlot)) {
+    if (opts.avoidProteinNames?.length) {
+      list = list.filter((d) => !opts.avoidProteinNames!.includes(d.name));
+    }
+    // No fallback to other proteins: a template that can't use it isn't fillable.
+    list = opts.onlyProteinName
+      ? list.filter((d) => d.name === opts.onlyProteinName)
+      : applyProteinAxis(list, opts);
+  }
   list = applyMicroFocus(list, slot.role, opts);
   return list;
 }
@@ -170,7 +178,8 @@ function orderedFillableTemplates(opts: GoalMatchedRecipeOptions): MealTemplate[
     dairyFree: opts.dairyFree,
   })
     .filter((t) => templateIsFillable(t, opts))
-    .filter((t) => !excluded.has(t.id.toLowerCase()));
+    .filter((t) => !excluded.has(t.id.toLowerCase()))
+    .filter((t) => !opts.onlyTemplateId || t.id === opts.onlyTemplateId);
   return rankTemplatesForTarget(eligible, clampTarget(opts.targetCalories), opts.variantSeed);
 }
 

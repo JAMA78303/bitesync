@@ -96,11 +96,24 @@ const UK_WORDS: readonly [RegExp, string][] = [
   [/\s+in\s+(?:(?:spring|mineral|salted|unsalted|its own)\s+)?water\b/g, ""],
 ];
 
+/**
+ * One lookup asks for the same name in UK words a dozen times, and sizing a
+ * starter library repeats a few dozen foods for hundreds of lookups: that was
+ * most of its calculation time. Same name in, same words out, so keep them.
+ */
+const UK_WORDS_CACHE_MAX = 2000;
+const ukWordsCache = new Map<string, string>();
+
 /** The name in lower case, without accents, in UK food words. */
 export function toUkFoodWords(name: string): string {
+  const cached = ukWordsCache.get(name);
+  if (cached !== undefined) return cached;
   let out = foldAccents(name).toLowerCase();
   for (const [from, to] of UK_WORDS) out = out.replace(from, to);
-  return out.replace(/\s+/g, " ").trim();
+  out = out.replace(/\s+/g, " ").trim();
+  if (ukWordsCache.size >= UK_WORDS_CACHE_MAX) ukWordsCache.clear();
+  ukWordsCache.set(name, out);
+  return out;
 }
 
 /** "potatoes" → "potato", "berries" → "berry", "cakes" → "cake". */

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/supabase/profile";
 import { createClient } from "@/lib/supabase/server";
-import { canUseAiWeekPlan, getAccess } from "@/lib/subscription";
+import { getAccess } from "@/lib/subscription";
 import { planningAccessError } from "@/lib/supabase/meal-plans";
 import { toUserFacingError } from "@/lib/errors/userFacing";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -12,7 +12,6 @@ import { FIRST_RUN_STEP } from "@/lib/onboarding/first-run";
 import { goalsFromProfile, seedStarterLibrary } from "@/lib/onboarding/starterLibrary";
 import { resolveUserToday } from "@/lib/onboarding/firstWeeks";
 import { planUpcomingWeeks } from "@/lib/planner/upcoming-weeks";
-import type { GoalContext } from "@/app/(app)/planner/ai-actions";
 
 async function requireUserId() {
   const supabase = await createClient();
@@ -78,7 +77,7 @@ export async function skipFirstRun(currentStep: number, localDate?: string) {
     .update({
       has_completed_onboarding: true,
       first_run_skipped: true,
-      onboarding_step: Math.max(1, Math.min(currentStep, FIRST_RUN_STEP.WEEK)),
+      onboarding_step: Math.max(1, Math.min(currentStep, FIRST_RUN_STEP.LIBRARY)),
     })
     .eq("id", userId);
 
@@ -109,61 +108,51 @@ export async function completeFirstRun() {
   revalidatePath("/onboarding");
   revalidatePath("/today");
   revalidatePath("/planner");
+  revalidatePath("/recipes");
   revalidatePath("/grocery");
   return { success: true as const };
 }
 
-/**
- * Targets are saved by now, so the starter library is sized to them and step 2
- * opens on recipes that are already there. It used to open on a generator that
- * took a minute or two, with "Skip for now" one tap away.
- */
+/** Targets are saved by now. The starter recipes wait for the next screen, which asks what they like. */
 export async function finishOnboardingStep1() {
-  const result = await advanceOnboardingStep(FIRST_RUN_STEP.LIBRARY);
-  if ("error" in result && result.error) return result;
-
-  let starter = { seeded: 0, names: [] as string[] };
-  const { supabase, userId } = await requireUserId();
-  if (userId) {
-    try {
-      // The Pro set (16) on Pro and trial, 10 on free, none once a trial has ended.
-      const [profile, access] = await Promise.all([getProfile(), getAccess()]);
-      if (access?.canAddRecipes) {
-        starter = await seedStarterLibrary(supabase, userId, { profile, isPro: access.hasPro });
-      }
-    } catch (err) {
-      // Step 2's generator is still there as the fallback.
-      console.warn("[finishOnboardingStep1] starter library failed:", err instanceof Error ? err.message : err);
-    }
-    if (starter.seeded) revalidatePath("/recipes");
-  }
-  return { success: true as const, starter };
+  return advanceOnboardingStep(FIRST_RUN_STEP.LIBRARY);
 }
 
-export async function finishOnboardingStep2() {
-  const result = await advanceOnboardingStep(FIRST_RUN_STEP.WEEK);
-  if ("error" in result && result.error) return result;
-  return { success: true as const };
-}
-
-/** `localDate` is the user's own date (YYYY-MM-DD) from their browser. */
-export async function generateFirstRunWeekAndGrocery(input: { goals: GoalContext; localDate?: string }) {
+/**
+ * The end of setup: starter recipes from what they tapped, the first weeks
+ * planned from those, and the grocery list. Then straight to the week.
+ *
+ * Uses the standard planner on every plan. The AI one took 30 to 50 seconds,
+ * and the standard one lands days on target about as often in a few seconds
+ * from the same recipes. AI weeks are one tap away on the planner.
+ *
+ * `picks` are ids from lib/onboarding/tastes, checked on the server.
+ * `localDate` is the user's own date (YYYY-MM-DD) from their browser.
+ */
+export async function planFirstWeek(input: { picks?: string[]; localDate?: string }) {
   const { supabase, userId, error } = await requireUserId();
   if (error || !userId) return { error: error ?? "Unauthorized" };
   // A trial that ended can still finish setup (the wizard offers that), but
   // not plan. needsPro lets the wizard switch to that.
   const blocked = await planningAccessError();
   if (blocked) return { error: blocked, needsPro: true as const };
-  // From the server, not the client. The AI planner re-checks it anyway, so a
-  // spoofed flag never reached the LLM — it just failed the first run with
-  // "Upgrade to Pro" instead of building a heuristic week.
-  const useAi = await canUseAiWeekPlan();
+
+  const [profile, access] = await Promise.all([getProfile(), getAccess()]);
+  if (access?.canAddRecipes) {
+    try {
+      // Does nothing if they already have recipes.
+      await seedStarterLibrary(supabase, userId, { profile, isPro: access.hasPro, picks: input.picks });
+    } catch (err) {
+      console.warn("[planFirstWeek] starter recipes failed:", err instanceof Error ? err.message : err);
+      return { error: "We couldn’t make your recipes just now. Please try again." };
+    }
+  }
 
   const planned = await planUpcomingWeeks({
     supabase,
-    goals: input.goals,
+    goals: goalsFromProfile(profile),
     today: resolveUserToday(input.localDate),
-    useAiForMainWeek: useAi,
+    useAiForMainWeek: false,
     onlyIfEmpty: false,
   });
   if ("error" in planned) return { error: planned.error };
@@ -171,11 +160,13 @@ export async function generateFirstRunWeekAndGrocery(input: { goals: GoalContext
   const complete = await completeFirstRun();
   if ("error" in complete && complete.error) return complete;
 
-  revalidatePath("/planner");
-  revalidatePath("/grocery");
-  redirect(
-    `/grocery?week=${planned.mainWeekStart}&plan=${planned.mainPlanId}&welcome=1${useAi ? "&pro=1" : ""}`,
-  );
+  const params = new URLSearchParams({
+    week: planned.mainWeekStart,
+    welcome: "1",
+    picks: String(input.picks?.length ?? 0),
+  });
+  if (planned.restOfWeekPlanned) params.set("rest", "1");
+  redirect(`/planner?${params}`);
 }
 
 export async function getOnboardingProfile() {

@@ -52,7 +52,7 @@ export async function planUpcomingWeeks(opts: {
   today: Date;
   useAiForMainWeek: boolean;
   onlyIfEmpty: boolean;
-}): Promise<{ error: string } | { mainWeekStart: string; mainPlanId: string }> {
+}): Promise<{ error: string } | { mainWeekStart: string; mainPlanId: string; restOfWeekPlanned: boolean }> {
   const blocked = await planningAccessError();
   if (blocked) return { error: blocked };
 
@@ -65,19 +65,21 @@ export async function planUpcomingWeeks(opts: {
     if ("error" in planned) return planned;
   }
 
+  let restOfWeekPlanned = false;
   if (weeks.nextWeekStart) {
     try {
       const current = (await getOrCreateMealPlan(weeks.thisWeekStart)).data;
       if (current && (await weekIsEmpty(opts.supabase, current.id))) {
         const rest = await planWeekWithGrocery(current.id, opts.goals, false, weeks.remainingDays);
         if ("error" in rest) console.warn("[upcomingWeeks] rest of this week not planned:", rest.error);
+        else restOfWeekPlanned = true;
       }
     } catch (err) {
       console.warn("[upcomingWeeks] rest of this week failed:", err instanceof Error ? err.message : err);
     }
   }
 
-  return { mainWeekStart: weeks.mainWeekStart, mainPlanId: main.data.id };
+  return { mainWeekStart: weeks.mainWeekStart, mainPlanId: main.data.id, restOfWeekPlanned };
 }
 
 export type UpcomingWeekStatus = {
