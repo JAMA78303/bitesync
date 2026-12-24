@@ -41,6 +41,7 @@ type ProfileSlice = {
   daily_calorie_target?: number | null;
   daily_protein_target?: number | null;
   onboarding_step?: number | null;
+  has_completed_onboarding?: boolean | null;
 };
 
 type Props = {
@@ -323,6 +324,7 @@ export function FirstRunWizard({ profile, canPlan: canPlanAtLoad, native, recipe
               <p className="text-sm text-[var(--text-muted)]">
                 You have {recipeCount} recipe{recipeCount === 1 ? "" : "s"}. We’ll plan your week from{" "}
                 {recipeCount === 1 ? "it" : "them"} and write your grocery list.
+                {profile?.has_completed_onboarding ? " Meals you’ve already planned stay as they are." : ""}
               </p>
             ) : (
               <>

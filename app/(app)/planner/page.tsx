@@ -27,7 +27,7 @@ import { AutoPlannedWeekNote } from "@/components/planner/AutoPlannedWeekNote";
 import { FirstWeekReadyNote } from "@/components/planner/FirstWeekReadyNote";
 import { FirstRunWelcomeAnalytics } from "@/components/onboarding/FirstRunWelcomeAnalytics";
 
-type Props = { searchParams: Promise<{ week?: string; welcome?: string; rest?: string }> };
+type Props = { searchParams: Promise<{ week?: string; welcome?: string; rest?: string; kept?: string }> };
 
 export const dynamic = "force-dynamic";
 // The AI week plan is a server action posted to this page, so it runs under
@@ -214,6 +214,7 @@ export default async function PlannerPage({ searchParams }: Props) {
  weekStart={weekStartISO}
  isNextWeek={!currentWeek}
  restOfWeekPlanned={params.rest === "1"}
+ weekKept={params.kept === "1"}
  calorieTarget={dailyCalorieTarget}
  proteinTarget={dailyProteinTarget}
  />

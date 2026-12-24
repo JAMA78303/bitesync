@@ -10,6 +10,8 @@ type Props = {
   isNextWeek: boolean;
   /** The days left in this week were filled too. */
   restOfWeekPlanned: boolean;
+  /** They skipped setup before and already had this week, so its meals were left alone. */
+  weekKept: boolean;
   calorieTarget: number | null;
   proteinTarget: number | null;
 };
@@ -20,6 +22,7 @@ export function FirstWeekReadyNote({
   weekStart,
   isNextWeek,
   restOfWeekPlanned,
+  weekKept,
   calorieTarget,
   proteinTarget,
 }: Props) {
@@ -37,10 +40,12 @@ export function FirstWeekReadyNote({
         </span>
         <div className="min-w-0 flex-1">
           <h2 id="first-week-title" className="text-base font-bold text-[var(--text-primary)]">
-            {isNextWeek ? `Your week from Monday ${monday} is planned` : "Your week is planned"}
+            {weekKept ? "You’re all set up" : isNextWeek ? `Your week from Monday ${monday} is planned` : "Your week is planned"}
           </h2>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {sizedTo} Don’t fancy a meal? Swap it.
+            {weekKept
+              ? "We kept the meals you already had. To fit them to your targets, generate the week again."
+              : `${sizedTo} Don’t fancy a meal? Swap it.`}
             {isNextWeek && restOfWeekPlanned ? " The days left in this week are planned too." : ""}
           </p>
         </div>
