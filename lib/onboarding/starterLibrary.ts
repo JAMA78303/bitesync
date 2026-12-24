@@ -6,6 +6,7 @@ import {
   initialDietaryPreferencesFromProfile,
 } from "@/lib/dietary/constraints";
 import { firstRunLibraryCount } from "@/lib/onboarding/first-run";
+import { cleanTastes, tastesForSlots, type TasteId } from "@/lib/onboarding/tastes";
 import type { GoalMealSlot } from "@/lib/ai/goal-matched-recipe";
 import { recipeMatchesPlannerSlot } from "@/lib/planner/meal-slot-eligibility";
 import { readSnacksPerDay, resolveSnacksPerDay, type SnacksPerDay } from "@/lib/planner/snack-preference";
@@ -16,6 +17,8 @@ import {
   type BulkFillSlotPlan,
   type ExistingLibrarySnapshot,
 } from "@/lib/recipes/bulkFillLibrary";
+import { lookupCoFID } from "@/lib/nutrition/cofidLookup";
+import { INGREDIENT_CATALOG, dietAllows } from "@/lib/recipes/ingredientRoles";
 import { generateHybridRecipeDraft, type HybridRecipeDraft } from "@/lib/recipes/hybridRecipeEngine";
 import { insertGeneratedRecipe } from "@/lib/recipes/saveGeneratedRecipe";
 import {
@@ -120,6 +123,26 @@ export function goalsFromProfile(profile: ProfileForTargets | null): GoalContext
   };
 }
 
+const WARM_AT_ONCE = 8;
+
+/**
+ * Looks up every food the templates can use before the first draft needs one.
+ * Drafts are made one at a time, so on a fresh server each new food was its own
+ * wait: about 200 database requests in a row, and 23 seconds in the one sign-up
+ * timed in production (9 Dec 2026). lookupCoFID remembers what it finds, so
+ * after this the drafts barely touch the database. Best effort: a food that
+ * fails here is looked up again when it's used.
+ */
+async function warmFoodLookups(hard: ReturnType<typeof hardConstraintsFromPreferences>): Promise<void> {
+  const names = INGREDIENT_CATALOG.filter((d) => dietAllows(d, hard)).map((d) => d.name);
+  const next = names.values();
+  await Promise.all(
+    Array.from({ length: WARM_AT_ONCE }, async () => {
+      for (const name of next) await lookupCoFID(name).catch(() => null);
+    }),
+  );
+}
+
 /**
  * The starter set's recipes, before anything is saved. Split into its own
  * function so it can be run offline against a real profile's targets.
@@ -130,6 +153,8 @@ export async function buildStarterDrafts(opts: {
   targets: { kcal: number; protein: number };
   hard: ReturnType<typeof hardConstraintsFromPreferences>;
   seed: number;
+  /** Tapped on "What do you like eating?". Empty means a mix. */
+  picks?: TasteId[];
 }): Promise<HybridRecipeDraft[]> {
   const slots = planBulkFillBatch(
     opts.total,
@@ -138,10 +163,13 @@ export async function buildStarterDrafts(opts: {
     starterMealTypeCounts(opts.total, opts.snacksPerDay),
   );
 
+  const tastes = tastesForSlots(slots, opts.picks ?? [], opts.hard);
+  await warmFoodLookups(opts.hard);
+
   // One at a time: each draft is checked against the ones before it, which is
   // what keeps the set free of near-duplicates.
   const drafts: HybridRecipeDraft[] = [];
-  for (const slot of slots) {
+  for (const [i, slot] of slots.entries()) {
     const attempts = slot.mealSlot === "snack" ? SNACK_ATTEMPTS : 1;
     let kept: HybridRecipeDraft | null = null;
     for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -153,6 +181,7 @@ export async function buildStarterDrafts(opts: {
         existing: EMPTY_LIBRARY,
         acceptedInBatch: drafts,
         useLlmMethod: false,
+        taste: tastes[i],
       });
       if (!draft) continue;
       kept = draft;
@@ -172,7 +201,7 @@ export async function buildStarterDrafts(opts: {
 export async function seedStarterLibrary(
   supabase: SupabaseClient,
   userId: string,
-  options: { profile: ProfileForTargets | null; isPro: boolean },
+  options: { profile: ProfileForTargets | null; isPro: boolean; picks?: unknown },
 ): Promise<{ seeded: number; names: string[] }> {
   const { count } = await supabase
     .from("recipes")
@@ -187,12 +216,14 @@ export async function seedStarterLibrary(
     await readSnacksPerDay(supabase, userId),
     getDailyCalorieTarget(options.profile ?? {}),
   );
+  const hard = hardConstraintsFromPreferences(initialDietaryPreferencesFromProfile(options.profile));
   const drafts = await buildStarterDrafts({
     total: firstRunLibraryCount(options.isPro),
     snacksPerDay,
     targets,
-    hard: hardConstraintsFromPreferences(initialDietaryPreferencesFromProfile(options.profile)),
+    hard,
     seed: randomInt(0, 0x7fff_fffe) >>> 0,
+    picks: cleanTastes(options.picks, hard),
   });
 
   const inserted = await Promise.all(

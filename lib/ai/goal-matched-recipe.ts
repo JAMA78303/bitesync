@@ -84,6 +84,12 @@ export type GoalMatchedRecipeOptions = {
   composedSnackOnly?: boolean;
   /** Skip templates already used in this batch (bulk fill variety). */
   excludeTemplateIds?: string[];
+  /** Use this template only (a dish picked in setup). */
+  onlyTemplateId?: string;
+  /** Lunch and dinner: use this protein only, in place of proteinAxis (a food picked in setup). */
+  onlyProteinName?: string;
+  /** Lunch and dinner: never use these proteins. */
+  avoidProteinNames?: string[];
 };
 
 export function clampTarget(kcal: number): number {

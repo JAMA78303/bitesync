@@ -4,9 +4,15 @@ import { getAccess } from "@/lib/subscription";
 import { nativeWithoutPurchases } from "@/lib/native/server";
 import { FirstRunWizard } from "@/components/onboarding/FirstRunWizard";
 import { clampFirstRunStep, FIRST_RUN_STEP } from "@/lib/onboarding/first-run";
+import { tasteGroups } from "@/lib/onboarding/tastes";
+import { hardConstraintsFromPreferences } from "@/lib/recipes/bulkFillLibrary";
+import { initialDietaryPreferencesFromProfile } from "@/lib/dietary/constraints";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
+// Setup's last step makes the starter recipes and plans up to two weeks in one
+// server action, which runs under this page's time limit (see app/(app)/planner).
+export const maxDuration = 60;
 
 export default async function OnboardingPage() {
   let profile = null;
@@ -29,32 +35,25 @@ export default async function OnboardingPage() {
   ] = await Promise.all([supabase.auth.getUser(), getAccess(), nativeWithoutPurchases()]);
 
   let recipeCount = 0;
-  let recipePreview: string[] = [];
   if (user) {
-    const { data, count } = await supabase
+    const { count } = await supabase
       .from("recipes")
-      .select("name", { count: "exact" })
+      .select("id", { count: "exact", head: true })
       .eq("user_id", user.id)
-      .is("archived_at", null)
-      .order("created_at", { ascending: true })
-      .limit(4);
+      .is("archived_at", null);
     recipeCount = count ?? 0;
-    recipePreview = (data ?? []).map((r) => r.name);
   }
 
-  const step = clampFirstRunStep(profile?.onboarding_step);
-  const resumeStep = step >= FIRST_RUN_STEP.WEEK ? 3 : step === FIRST_RUN_STEP.LIBRARY ? 2 : 1;
+  const resumeStep = clampFirstRunStep(profile?.onboarding_step) >= FIRST_RUN_STEP.LIBRARY ? 2 : 1;
 
-  // A trial gets the Pro set-up (16 starter recipes, an AI first week); a
-  // trial that ended can save its targets and finish setup, but not plan.
+  // A trial that ended can save its targets and finish setup, but not plan.
   return (
     <FirstRunWizard
       profile={profile}
-      isPro={access?.hasPro ?? false}
       canPlan={access?.canPlan ?? true}
       native={native}
       recipeCount={recipeCount}
-      recipePreview={recipePreview}
+      tasteGroups={tasteGroups(hardConstraintsFromPreferences(initialDietaryPreferencesFromProfile(profile)))}
       key={resumeStep}
     />
   );
