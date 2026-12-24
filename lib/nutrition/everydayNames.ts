@@ -45,6 +45,8 @@ const UK_WORDS: readonly [RegExp, string][] = [
   [/\b(?:bok|pak|pac|buk)[ -]?cho[yi]\b/g, "pak choi"],
   [/\b(?:snow peas|mange ?touts?)\b/g, "mange tout"],
   [/\bstring beans\b/g, "green beans"],
+  [/\bsweet corn\b/g, "sweetcorn"],
+  [/\bsweet (?=(?:peas|cherry|cherries)\b)/g, ""],
   [/\bharicots? verts?\b/g, "green beans"],
   [/\bbeets\b/g, "beetroot"],
   [/\b(?:napa cabbage|chinese leaf|chinese leaves|wombok)\b/g, "chinese cabbage"],
@@ -205,7 +207,9 @@ export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
   { code: "14-382", row: "Cherries, flesh and skin, raw", names: ["cherry"] },
   { code: "14-350", row: "Grapes, average", names: ["grape"] },
   { code: "14-129", row: "Lemons, peeled, flesh only", names: ["lemon"] },
-  { code: "13-646", row: "Sweet potato, flesh only, boiled in unsalted water", names: ["sweet potato"] },
+  // "roasted sweet potato" and "mashed sweet potato" took "Sweets, boiled", 327 kcal per 100 g.
+  { code: "13-646", row: "Sweet potato, flesh only, boiled in unsalted water", names: ["sweet potato", "baking sweet potato", "sweet baking potato", "boiled sweet potato", "cooked sweet potato", "mashed sweet potato", "sweet potato mash", "sweet potato puree"] },
+  { code: "13-672", row: "Sweet potato, baked", names: ["baked sweet potato", "roasted sweet potato", "roast sweet potato", "sweet jacket potato", "jacket sweet potato"] },
   { code: "17-833", row: "Coffee, infusion, average", names: ["coffee", "black coffee", "filter coffee"] },
   { code: "17-165", row: "Tea, black, infusion, average", names: ["tea", "black tea"] },
   { code: "11-947", row: "Bread, seeded", names: ["rye bread"] },
@@ -215,7 +219,7 @@ export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
   { code: "13-818", row: "Coriander leaves, dried", names: ["dried coriander leaf", "dried coriander leaves"] },
   { code: "13-522", row: "Rocket, raw", names: ["rocket", "rocket leaves", "wild rocket"] },
   { code: "13-352", row: "Spring onions, bulbs and tops, raw", names: ["spring onion"] },
-  { code: "13-499", row: "Onions, raw", names: ["red onion", "white onion", "yellow onion", "brown onion", "sweet onion", "raw onion"] },
+  { code: "13-499", row: "Onions, raw", names: ["red onion", "white onion", "yellow onion", "brown onion", "sweet onion", "sweet white onion", "sweet red onion", "sweet yellow onion", "raw onion"] },
   { code: "13-516", row: "Pak choi, steamed", names: ["pak choi", "baby pak choi"] },
   { code: "13-331", row: "Radish, white/mooli, raw", names: ["daikon", "daikon radish", "mooli", "white radish"] },
   { code: "13-348", row: "Spring greens, raw", names: ["spring greens", "collard greens", "collards"] },
@@ -241,8 +245,10 @@ export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
   // Hass is the avocado shops sell; "avocado" took the watery Fuerte.
   { code: "14-386", row: "Avocado, Hass, flesh only", names: ["avocado", "hass avocado", "avocado flesh"] },
   // Plurals took "Sweet potato and onion layer" and "Potatoes, duchesse".
-  { code: "13-490", row: "Potatoes, old, boiled in unsalted water, flesh only", names: ["potato", "white potato", "maris piper", "maris piper potato", "king edward potato", "russet potato", "yukon gold potato", "red potato", "floury potato", "boiled potato"] },
-  { code: "13-495", row: "Potatoes, new and salad, boiled in unsalted water, flesh and skin", names: ["new potato", "baby potato", "salad potato", "charlotte potato", "baby new potato", "fingerling potato", "jersey royal", "jersey royal potato"] },
+  // "baking potato" took "Sweet potato, baked". It is weighed raw, so it goes
+  // with the other raw potatoes; a baked or jacket potato is weighed cooked (13-491).
+  { code: "13-490", row: "Potatoes, old, boiled in unsalted water, flesh only", names: ["potato", "white potato", "maris piper", "maris piper potato", "king edward potato", "russet potato", "yukon gold potato", "red potato", "floury potato", "boiled potato", "baking potato", "idaho potato", "desiree potato", "rooster potato"] },
+  { code: "13-495", row: "Potatoes, new and salad, boiled in unsalted water, flesh and skin", names: ["new potato", "baby potato", "salad potato", "charlotte potato", "baby new potato", "fingerling potato", "jersey royal", "jersey royal potato", "waxy potato", "anya potato", "nicola potato"] },
   { code: "13-486", row: "Potato chips, fine cut, from fast food outlets", names: ["french fries", "fries"] },
   { code: "13-598", row: "Potato powder, instant, raw", names: ["instant mash", "instant mashed potato", "instant mash powder", "mashed potato flakes", "potato flakes"] },
   { code: "13-505", row: "Mushrooms, white, raw", names: ["portobello mushroom", "portobello", "portobellini mushroom", "cremini mushroom", "cremini", "chestnut mushroom", "button mushroom", "white mushroom", "flat mushroom", "field mushroom"] },
@@ -297,7 +303,7 @@ export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
   { code: "11-907", row: "Wheatgerm", names: ["wheat germ", "wheatgerm", "toasted wheat germ"] },
   { code: "11-887", row: "Flour, wheat, bread/strong, white", names: ["bread flour", "strong flour", "strong white flour", "strong bread flour", "strong white bread flour", "white bread flour", "00 flour", "high gluten flour"] },
   // Refined starches are all about 88–92% starch and 350 kcal.
-  { code: "11-1045", row: "Flour, corn", names: ["cornflour", "cornstarch", "corn starch", "potato starch", "potato flour", "tapioca starch", "tapioca flour"] },
+  { code: "11-1045", row: "Flour, corn", names: ["cornflour", "cornstarch", "corn starch", "potato starch", "potato flour", "sweet potato flour", "sweet potato starch", "tapioca starch", "tapioca flour"] },
   { code: "11-716", row: "Pasta, white, dried, raw", names: ["lasagne sheets", "lasagna sheets", "lasagna noodles", "dried lasagne sheets", "lasagne pasta", "pasta sheets", "elbow macaroni", "elbow pasta", "angel hair pasta"] },
   { code: "11-925", row: "Tortilla, wheat, soft", names: ["tortilla wrap mini", "mini tortilla wrap"] },
   { code: "11-011", row: "Cornmeal, sifted", names: ["cornmeal", "yellow cornmeal", "fine cornmeal", "grits", "corn grits", "dry polenta", "instant polenta", "quick cook polenta"] },
@@ -407,6 +413,10 @@ export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
   { code: "13-508", row: "Sweetcorn, kernels, boiled 'on the cob' in unsalted water", names: ["corn on the cob", "corn cob", "corncob", "sweetcorn cob", "sweetcorn on the cob"] },
   { code: "13-514", row: "Beans, green, raw", names: ["french bean", "fine bean", "dwarf bean", "fine green bean"] },
   { code: "13-491", row: "Potatoes, old, baked, flesh and skin", names: ["baked potato", "jacket potato", "baked jacket potato"] },
+  // Waffles, smiles and other shapes from the freezer.
+  { code: "13-533", row: "Potato products, shaped, frozen, baked", names: ["potato waffle", "waffle potato", "frozen potato waffles", "potato smile", "potato smiley"] },
+  // CoFID has no sauteed potato; roasted in oil is the nearest.
+  { code: "13-534", row: "Potatoes, old, roasted in rapeseed oil", names: ["saute potato", "sauteed potato", "roasted potato", "oven roasted potato"] },
   { code: "13-555", row: "Potato chips, homemade, fried in rapeseed oil", names: ["chip", "homemade chips", "chunky chips", "fried potatoes"] },
   { code: "15-648", row: "Salad, green", names: ["salad", "green salad", "side salad"] },
   { code: "14-333", row: "Fruit salad, homemade", names: ["fruit", "fruit salad"] },
@@ -499,7 +509,7 @@ export const EVERYDAY_COFID_ROWS: readonly EverydayRow[] = [
   { code: "17-060", row: "Sugar, brown", names: ["brown sugar", "coconut sugar", "coconut palm sugar", "palm sugar", "muscovado sugar", "demerara sugar", "jaggery", "light brown sugar", "dark brown sugar", "soft brown sugar"] },
 
   // --- Oils, sauces, stock and baking ---
-  { code: "17-671", row: "Potato crisps, fried in sunflower oil", names: ["crisps", "potato crisps", "ready salted crisps", "potato chips", "salted crisps", "walkers crisps", "walkers ready salted crisps", "kettle chips"] },
+  { code: "17-671", row: "Potato crisps, fried in sunflower oil", names: ["crisps", "potato crisps", "ready salted crisps", "potato chips", "salted crisps", "walkers crisps", "walkers ready salted crisps", "kettle chips", "sweet potato crisps"] },
   { code: "13-590", row: "Onions, dried, raw", names: ["onion powder", "onion granules", "dried onion", "dried onion powder", "dried minced onion", "onion flakes"] },
   { code: "11-905", row: "Polenta, hydrated, raw", names: ["ready made polenta", "cooked polenta", "polenta cooked", "ready to eat polenta", "polenta tube", "precooked polenta"] },
   { code: "11-011", row: "Cornmeal, sifted", names: ["polenta", "dry polenta", "dried polenta", "quick cook polenta", "instant polenta", "polenta cornmeal", "cornmeal", "yellow cornmeal"] },
