@@ -153,7 +153,10 @@ export async function planFirstWeek(input: { picks?: string[]; localDate?: strin
     goals: goalsFromProfile(profile),
     today: resolveUserToday(input.localDate),
     useAiForMainWeek: false,
-    onlyIfEmpty: false,
+    // Skipping setup already gave them a week, and they may have changed it.
+    // Coming back to finish must not replace those meals. A new account's
+    // retry after a failed plan still starts the week again.
+    onlyIfEmpty: profile?.has_completed_onboarding === true,
   });
   if ("error" in planned) return { error: planned.error };
 
@@ -166,6 +169,7 @@ export async function planFirstWeek(input: { picks?: string[]; localDate?: strin
     picks: String(input.picks?.length ?? 0),
   });
   if (planned.restOfWeekPlanned) params.set("rest", "1");
+  if (planned.mainWeekKept) params.set("kept", "1");
   redirect(`/planner?${params}`);
 }
 

@@ -69,6 +69,7 @@ export const POST_SLUGS = [
   "high-protein-meal-plan",
   "bitesync-vs-lifesum",
   "chatgpt-meal-plan-accuracy",
+  "1800-calorie-high-protein-meal-plan",
 ] as const;
 
 export type PostSlug = (typeof POST_SLUGS)[number];
