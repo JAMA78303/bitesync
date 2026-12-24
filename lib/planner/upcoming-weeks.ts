@@ -52,7 +52,10 @@ export async function planUpcomingWeeks(opts: {
   today: Date;
   useAiForMainWeek: boolean;
   onlyIfEmpty: boolean;
-}): Promise<{ error: string } | { mainWeekStart: string; mainPlanId: string; restOfWeekPlanned: boolean }> {
+}): Promise<
+  | { error: string }
+  | { mainWeekStart: string; mainPlanId: string; mainWeekKept: boolean; restOfWeekPlanned: boolean }
+> {
   const blocked = await planningAccessError();
   if (blocked) return { error: blocked };
 
@@ -60,7 +63,9 @@ export async function planUpcomingWeeks(opts: {
   const main = await getOrCreateMealPlan(weeks.mainWeekStart);
   if (!main.data) return { error: main.error ?? "Could not load your planner." };
 
-  if (!opts.onlyIfEmpty || (await weekIsEmpty(opts.supabase, main.data.id))) {
+  // onlyIfEmpty found meals there already, and leaves them alone.
+  const mainWeekKept = opts.onlyIfEmpty && !(await weekIsEmpty(opts.supabase, main.data.id));
+  if (!mainWeekKept) {
     const planned = await planWeekWithGrocery(main.data.id, opts.goals, opts.useAiForMainWeek, ALL_DAYS);
     if ("error" in planned) return planned;
   }
@@ -79,7 +84,7 @@ export async function planUpcomingWeeks(opts: {
     }
   }
 
-  return { mainWeekStart: weeks.mainWeekStart, mainPlanId: main.data.id, restOfWeekPlanned };
+  return { mainWeekStart: weeks.mainWeekStart, mainPlanId: main.data.id, mainWeekKept, restOfWeekPlanned };
 }
 
 export type UpcomingWeekStatus = {

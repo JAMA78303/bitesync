@@ -14,7 +14,8 @@ export function FirstRunWelcomeAnalytics() {
     if (searchParams.get("welcome") !== "1") return;
     fired.current = true;
     trackFirstRunCompleted(Number(searchParams.get("picks")) || 0);
-    trackWeekGenerated("heuristic");
+    // kept: they already had a week, so none was made.
+    if (searchParams.get("kept") !== "1") trackWeekGenerated("heuristic");
   }, [searchParams]);
 
   return null;
