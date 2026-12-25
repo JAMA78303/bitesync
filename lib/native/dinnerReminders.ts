@@ -28,6 +28,15 @@ export type UpcomingDinner = {
 
 export type DinnerReminder = { date: string; at: Date; title: string; body: string; url: string };
 
+/** iPhones cut a notification's title off at about this many characters; the text under it wraps. */
+const TITLE_MAX = 32;
+
+/** The meal in the title when it fits, otherwise at the start of the text so it's never cut short. */
+function nameTheMeal(when: "Tonight" | "Tomorrow", name: string, text: string): { title: string; body: string } {
+  const title = `${when}: ${name}`;
+  return title.length <= TITLE_MAX ? { title, body: text } : { title: `${when}’s dinner`, body: `${name}. ${text}` };
+}
+
 /** One reminder per evening with something to say; none for an evening with nothing planned. */
 export function dinnerReminders(
   now: Date,
@@ -53,16 +62,14 @@ export function dinnerReminders(
       out.push({
         date,
         at,
-        title: `Tonight: ${tonight.name}`,
-        body: `${tonight.recipeId ? "Tap for the recipe." : "Tap to see today’s meals."}${tip}`,
+        ...nameTheMeal("Tonight", tonight.name, `${tonight.recipeId ? "Tap for the recipe." : "Tap to see today’s meals."}${tip}`),
         url: tonight.recipeId ? `/recipes/${tonight.recipeId}` : "/today",
       });
     } else if (tomorrow?.defrost) {
       out.push({
         date,
         at,
-        title: `Tomorrow: ${tomorrow.name}`,
-        body: `If your ${tomorrow.defrost} is frozen, move it to the fridge tonight.`,
+        ...nameTheMeal("Tomorrow", tomorrow.name, `If your ${tomorrow.defrost} is frozen, move it to the fridge tonight.`),
         url: tomorrow.recipeId ? `/recipes/${tomorrow.recipeId}` : "/planner",
       });
     }

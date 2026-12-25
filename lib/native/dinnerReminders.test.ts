@@ -33,6 +33,13 @@ assert(two[0]!.url === "/recipes/id-2026-12-28", "opens tonight's recipe");
 assert(two[0]!.at.getHours() === 17 && two[0]!.at.getDate() === 28, "5pm on the day");
 assert(two[1]!.body === "Tap for the recipe.", "no tip when nothing needs defrosting tomorrow");
 
+// A long name would be cut off in the title, so it leads the text instead.
+const long = dinnerReminders(monday, [dinner("2026-12-28", "Turkey, Mushroom And Broccoli With Roasted Sweet Potato")])[0]!;
+assert(long.title === "Tonight’s dinner", "short title for a long name");
+assert(long.body === "Turkey, Mushroom And Broccoli With Roasted Sweet Potato. Tap for the recipe.", "the full name is in the text");
+const longAhead = dinnerReminders(monday, [dinner("2026-12-29", "Baked Salmon With Quinoa And Roasted Veg", "salmon")])[0]!;
+assert(longAhead.title === "Tomorrow’s dinner" && longAhead.body.startsWith("Baked Salmon With Quinoa And Roasted Veg. If your salmon"), "same for tomorrow's");
+
 // After 5pm today's reminder is gone, not sent late.
 const evening = dinnerReminders(local("2026-12-28", 17, 0), [dinner("2026-12-28", "A"), dinner("2026-12-29", "B")]);
 assert(evening.length === 1 && evening[0]!.title === "Tonight: B", "a time that has passed is skipped");

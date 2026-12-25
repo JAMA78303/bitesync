@@ -18,12 +18,12 @@ import { installHelpFor, type InstallHelp } from "@/lib/pwa/platform";
 import { isHabitCardSnoozed, snoozeHabitCard } from "@/lib/habit/snooze";
 import { trackInstallOffer, trackReminderOffer } from "@/lib/analytics/events";
 import { ds } from "@/lib/ui/classes";
-import { toLocalISO } from "@/lib/utils/dates";
+import { addDays, toLocalISO } from "@/lib/utils/dates";
 
 type Placement = "welcome" | "today" | "planner";
 
 /** Their own next dinner reminder, shown in the card as the phone will show it. */
-type DinnerPreview = { title: string; body: string };
+type DinnerPreview = { title: string; body: string; when: string };
 
 type View =
   | { kind: "hidden" }
@@ -53,7 +53,15 @@ function currentInstallHelp(): InstallHelp {
 async function nextDinnerReminder(): Promise<DinnerPreview | null> {
   const now = new Date();
   const result = await getUpcomingDinners(toLocalISO(now));
-  return "error" in result ? null : (dinnerReminders(now, result.dinners)[0] ?? null);
+  const next = "error" in result ? undefined : dinnerReminders(now, result.dinners)[0];
+  if (!next) return null;
+  const day =
+    next.date === toLocalISO(now)
+      ? "Today"
+      : next.date === toLocalISO(addDays(now, 1))
+        ? "Tomorrow"
+        : next.at.toLocaleDateString("en-GB", { weekday: "long" });
+  return { title: next.title, body: next.body, when: `${day}, 5pm` };
 }
 
 /**
@@ -152,6 +160,7 @@ export function WeeklyHabitCard({ placement }: { placement: Placement }) {
 
   // The planner spaces its own sections.
   const spacing = placement === "planner" ? "" : "mb-4";
+  const padding = placement === "planner" ? "p-4" : "p-5";
 
   if (view.kind === "done") {
     return (
@@ -169,7 +178,7 @@ export function WeeklyHabitCard({ placement }: { placement: Placement }) {
   const preview = view.kind === "reminder" ? view.preview : null;
 
   return (
-    <article className={`${ds.card} ${spacing} p-5`} aria-labelledby="habit-card-title">
+    <article className={`${ds.card} ${spacing} ${padding}`} aria-labelledby="habit-card-title">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-brand-subtle)]">
           {isReminder ? (
@@ -201,8 +210,8 @@ export function WeeklyHabitCard({ placement }: { placement: Placement }) {
       {preview ? (
         <div className="mt-3 rounded-xl bg-[var(--surface-muted)] px-4 py-3">
           <p className="flex items-center justify-between gap-2 text-2xs font-medium text-[var(--text-muted)]">
-            <span>Your next one</span>
-            <span>5pm</span>
+            <span>Your first one</span>
+            <span>{preview.when}</span>
           </p>
           <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">{preview.title}</p>
           <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{preview.body}</p>
