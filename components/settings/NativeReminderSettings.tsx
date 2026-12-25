@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import type { PushPreferences } from "@/app/(app)/settings/push-actions";
+import type { NativeReminderPrefs } from "@/lib/native/dinnerReminders";
 import {
   getNativeReminderPrefs,
   nativeNotificationPermission,
@@ -14,19 +14,20 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import { ds } from "@/lib/ui/classes";
 
-const DEFAULT_PREFS: PushPreferences = { weeklyPlanReminder: true, dailyLogReminder: false };
+const DEFAULT_PREFS: NativeReminderPrefs = { weeklyPlanReminder: true, dinnerReminder: true };
 
 /**
- * The Reminders card inside the iPhone app. Same choices as the web version
- * (NotificationSettings), but the phone schedules them (lib/native/reminders.ts),
- * so there's no push subscription and nothing to add to the home screen.
+ * The Reminders card inside the iPhone app. Unlike the web version
+ * (NotificationSettings) the phone schedules them (lib/native/reminders.ts), so
+ * there's no push subscription and nothing to add to the home screen, and the
+ * daily one can name tonight's dinner.
  */
 export function NativeReminderSettings({ canPlan = true }: { canPlan?: boolean }) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [ready, setReady] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const [prefs, setPrefs] = useState<PushPreferences | null>(null);
+  const [prefs, setPrefs] = useState<NativeReminderPrefs | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +52,7 @@ export function NativeReminderSettings({ canPlan = true }: { canPlan?: boolean }
         await turnOnNativeReminders(DEFAULT_PREFS);
         setPrefs(DEFAULT_PREFS);
         setBlocked(false);
-        toast({ title: "Reminders on", description: "We'll nudge you on Sunday to plan your week." });
+        toast({ title: "Reminders on", description: "We'll tell you what's for dinner at 5pm." });
       } catch (err) {
         const message = err instanceof Error ? err.message : "Please try again.";
         if (message === NOTIFICATIONS_BLOCKED_MESSAGE) setBlocked(true);
@@ -61,7 +62,7 @@ export function NativeReminderSettings({ canPlan = true }: { canPlan?: boolean }
   }, [toast]);
 
   const handleToggle = useCallback(
-    (key: keyof PushPreferences) => {
+    (key: keyof NativeReminderPrefs) => {
       if (!prefs) return;
       const next = { ...prefs, [key]: !prefs[key] };
       setPrefs(next);
@@ -109,7 +110,7 @@ export function NativeReminderSettings({ canPlan = true }: { canPlan?: boolean }
         <p className="text-xs text-[var(--text-muted)]">
           {blocked
             ? NOTIFICATIONS_BLOCKED_MESSAGE
-            : "A Sunday afternoon nudge to plan the week ahead."}
+            : "What’s for dinner at 5pm, and a Sunday nudge if next week is empty."}
         </p>
         {blocked ? null : (
           <button
@@ -149,13 +150,13 @@ export function NativeReminderSettings({ canPlan = true }: { canPlan?: boolean }
 
       <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-[var(--border-subtle)] px-3 py-2">
         <span className="min-w-0">
-          <span className="block text-sm font-medium text-[var(--text-primary)]">Evening prep reminder</span>
-          <span className="block text-xs text-[var(--text-muted)]">Each evening, showing tomorrow&apos;s plan</span>
+          <span className="block text-sm font-medium text-[var(--text-primary)]">Tonight&apos;s dinner</span>
+          <span className="block text-xs text-[var(--text-muted)]">At 5pm, with anything to defrost for tomorrow</span>
         </span>
         <input
           type="checkbox"
-          checked={prefs.dailyLogReminder}
-          onChange={() => handleToggle("dailyLogReminder")}
+          checked={prefs.dinnerReminder === true}
+          onChange={() => handleToggle("dinnerReminder")}
           disabled={isPending}
           className="mt-1 h-4 w-4 shrink-0 accent-[var(--brand-primary)]"
         />

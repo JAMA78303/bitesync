@@ -50,6 +50,10 @@ windows stay within a sensible afternoon/evening either way.
   ritual. It is skipped for anyone who has already planned meals for the upcoming week,
   so it nudges rather than nags.
 - **Evening prep reminder** is off by default and must be opted into. It points at the next day's plan. (The Today screen can record a skipped or replaced meal, but that is a deviation from the plan, not a food log — the reminder should stay about tomorrow's cooking, not yesterday's intake.)
+- **In the iPhone app** the phone schedules its own reminders (`lib/native/reminders.ts`),
+  and the evening one is replaced by **Tonight's dinner** at 5pm: the meal by name, plus
+  what to move from the freezer for tomorrow (`lib/native/dinnerReminders.ts`). It holds
+  two weeks at a time and is re-planned whenever the app opens or a meal changes.
 - `last_weekly_sent_on` / `last_daily_sent_on` guard against double-sends if a cron
   job fires more than once in a day.
 - Subscriptions rejected by the push service with `404`/`410` are deleted automatically.

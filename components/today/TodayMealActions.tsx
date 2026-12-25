@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Check, Loader2 } from "lucide-react";
+import { refreshNativeReminders } from "@/lib/native/reminders";
 import { replaceMealEntry, setMealEntryStatus } from "@/lib/supabase/meal-plan-actions";
 import { PhotoMealSheet } from "@/components/today/PhotoMealSheet";
 import { useToast } from "@/components/ui/use-toast";
@@ -44,6 +45,8 @@ export function TodayMealActions({ entryId, status, mealName, mealType, photoPer
         toast({ title: "Couldn't update", description: result.error, variant: "destructive" });
         return;
       }
+      // A dinner skipped or already eaten shouldn't be announced at 5pm.
+      refreshNativeReminders();
       router.refresh();
     });
   }
@@ -63,6 +66,7 @@ export function TodayMealActions({ entryId, status, mealName, mealType, photoPer
       setReplacing(false);
       setReplacementName("");
       setReplacementKcal("");
+      refreshNativeReminders();
       router.refresh();
     });
   }

@@ -14,8 +14,6 @@ import { addDays, getMonday, toLocalISO } from "@/lib/utils/dates";
 export const WEEKLY_REMINDER_WEEKS = 4;
 /** Sunday afternoon in the phone's own time zone, like the web push at 16:00. */
 export const WEEKLY_REMINDER_HOUR = 16;
-/** The evening reminder to check tomorrow's plan, like the web push at 19:00. */
-export const DAILY_REMINDER_HOUR = 19;
 
 /** The Mondays (YYYY-MM-DD) of the weeks a Sunday reminder could be about, soonest first. */
 export function upcomingWeekStarts(now: Date, weeks = WEEKLY_REMINDER_WEEKS): string[] {

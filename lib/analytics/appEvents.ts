@@ -22,6 +22,8 @@ export const APP_EVENT_NAMES = [
   "auto_week_viewed",
   "auto_week_kept",
   "reminder_offer",
+  // A reminder tapped on the iPhone (props.kind: dinner, weekly, suhoor…)
+  "reminder_opened",
   "install_offer",
   // Trial and upgrades
   "trial_started",

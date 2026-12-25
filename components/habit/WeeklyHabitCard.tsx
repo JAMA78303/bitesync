@@ -8,20 +8,26 @@ import {
   serializeSubscription,
   subscribeToPush,
 } from "@/lib/push/client";
+import { getUpcomingDinners } from "@/app/(app)/planner/upcoming-actions";
 import { savePushSubscription } from "@/app/(app)/settings/push-actions";
 import { isNativeApp } from "@/lib/native/bridge";
+import { dinnerReminders } from "@/lib/native/dinnerReminders";
 import { getNativeReminderPrefs, nativeNotificationPermission, turnOnNativeReminders } from "@/lib/native/reminders";
 import { hasInstallPrompt, promptInstall, subscribeInstallPrompt } from "@/lib/pwa/installPrompt";
 import { installHelpFor, type InstallHelp } from "@/lib/pwa/platform";
 import { isHabitCardSnoozed, snoozeHabitCard } from "@/lib/habit/snooze";
 import { trackInstallOffer, trackReminderOffer } from "@/lib/analytics/events";
 import { ds } from "@/lib/ui/classes";
+import { toLocalISO } from "@/lib/utils/dates";
 
-type Placement = "welcome" | "today";
+type Placement = "welcome" | "today" | "planner";
+
+/** Their own next dinner reminder, shown in the card as the phone will show it. */
+type DinnerPreview = { title: string; body: string };
 
 type View =
   | { kind: "hidden" }
-  | { kind: "reminder"; install: InstallHelp; native?: boolean }
+  | { kind: "reminder"; install: InstallHelp; native?: boolean; preview?: DinnerPreview | null }
   | { kind: "install"; install: InstallHelp }
   | { kind: "done"; native?: boolean };
 
@@ -44,13 +50,22 @@ function currentInstallHelp(): InstallHelp {
   });
 }
 
+async function nextDinnerReminder(): Promise<DinnerPreview | null> {
+  const now = new Date();
+  const result = await getUpcomingDinners(toLocalISO(now));
+  return "error" in result ? null : (dinnerReminders(now, result.dinners)[0] ?? null);
+}
+
 /**
  * Asks, once, for the two things that bring people back each week: a Sunday
  * reminder and BiteSync on their home screen. Only 1 account had reminders on
  * (Oct 2026); they were a toggle in Settings that nobody found. On iPhone the
  * home screen comes first, because Safari only allows notifications from
- * home-screen apps. In the iPhone app it only offers the reminder, which the
- * phone itself schedules. "Not now" hides it on this device for three weeks.
+ * home-screen apps. In the iPhone app it offers the dinner reminder instead,
+ * which the phone itself schedules: weeks now plan themselves, so the Sunday
+ * one rarely goes off and nothing brought people back on day two. "planner" is
+ * the app only, under a first week just planned. "Not now" hides it on this
+ * device for three weeks.
  */
 export function WeeklyHabitCard({ placement }: { placement: Placement }) {
   const [view, setView] = useState<View>({ kind: "hidden" });
@@ -68,9 +83,11 @@ export function WeeklyHabitCard({ placement }: { placement: Placement }) {
           getNativeReminderPrefs().catch(() => null),
           nativeNotificationPermission().catch(() => "prompt" as const),
         ]);
-        if (prefs?.weeklyPlanReminder || permission === "denied") return { kind: "hidden" };
-        return { kind: "reminder", install: "installed", native: true };
+        if ((prefs && prefs.dinnerReminder !== null) || permission === "denied") return { kind: "hidden" };
+        const preview = await nextDinnerReminder().catch(() => null);
+        return { kind: "reminder", install: "installed", native: true, preview };
       }
+      if (placement === "planner") return { kind: "hidden" };
       const install = currentInstallHelp();
       const support = getPushSupport();
       if (VAPID_PUBLIC_KEY && support.supported && Notification.permission !== "denied") {
@@ -87,7 +104,7 @@ export function WeeklyHabitCard({ placement }: { placement: Placement }) {
     return () => {
       cancelled = true;
     };
-  }, [promptReady]);
+  }, [promptReady, placement]);
 
   if (view.kind === "hidden") return null;
 
@@ -104,7 +121,7 @@ export function WeeklyHabitCard({ placement }: { placement: Placement }) {
       try {
         if (isNativeApp()) {
           const existing = await getNativeReminderPrefs();
-          await turnOnNativeReminders({ dailyLogReminder: existing?.dailyLogReminder ?? false, weeklyPlanReminder: true });
+          await turnOnNativeReminders({ weeklyPlanReminder: existing?.weeklyPlanReminder ?? true, dinnerReminder: true });
           trackReminderOffer(placement, "on");
           setView({ kind: "done", native: true });
           return;
@@ -133,11 +150,14 @@ export function WeeklyHabitCard({ placement }: { placement: Placement }) {
     });
   }
 
+  // The planner spaces its own sections.
+  const spacing = placement === "planner" ? "" : "mb-4";
+
   if (view.kind === "done") {
     return (
-      <div role="status" className={`mb-4 rounded-2xl px-4 py-3 text-sm ${ds.successCallout}`}>
+      <div role="status" className={`${spacing} rounded-2xl px-4 py-3 text-sm ${ds.successCallout}`}>
         {view.native
-          ? "You’re set. We’ll nudge you on Sunday afternoon to plan next week. Change it any time in Settings."
+          ? "You’re set. We’ll tell you what’s for dinner at 5pm. Change it any time in Settings."
           : "You’re set. We’ll nudge you on Sunday if next week is still empty. Change it any time in Settings."}
       </div>
     );
@@ -145,9 +165,11 @@ export function WeeklyHabitCard({ placement }: { placement: Placement }) {
 
   const install = view.install;
   const isReminder = view.kind === "reminder";
+  const isDinner = view.kind === "reminder" && view.native === true;
+  const preview = view.kind === "reminder" ? view.preview : null;
 
   return (
-    <article className={`${ds.card} mb-4 p-5`} aria-labelledby="habit-card-title">
+    <article className={`${ds.card} ${spacing} p-5`} aria-labelledby="habit-card-title">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-brand-subtle)]">
           {isReminder ? (
@@ -158,11 +180,15 @@ export function WeeklyHabitCard({ placement }: { placement: Placement }) {
         </span>
         <div className="min-w-0 flex-1">
           <h2 id="habit-card-title" className="text-base font-bold text-[var(--text-primary)]">
-            {isReminder ? "Want a nudge to plan next week?" : "Add BiteSync to your home screen"}
+            {isDinner
+              ? "Want a reminder of what’s for dinner?"
+              : isReminder
+                ? "Want a nudge to plan next week?"
+                : "Add BiteSync to your home screen"}
           </h2>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {isReminder && view.native
-              ? "One notification on Sunday afternoon. Tap it and, if next week is still empty, BiteSync plans it for you. Turn it off any time in Settings."
+            {isDinner
+              ? "Every day at 5pm: tonight’s meal, and anything to take out of the freezer for tomorrow. Turn it off any time in Settings."
               : isReminder
               ? "One notification on Sunday afternoon, only if next week is still empty. Tap it and your week is planned. Turn it off any time in Settings."
               : install === "ios-steps"
@@ -171,6 +197,17 @@ export function WeeklyHabitCard({ placement }: { placement: Placement }) {
           </p>
         </div>
       </div>
+
+      {preview ? (
+        <div className="mt-3 rounded-xl bg-[var(--surface-muted)] px-4 py-3">
+          <p className="flex items-center justify-between gap-2 text-2xs font-medium text-[var(--text-muted)]">
+            <span>Your next one</span>
+            <span>5pm</span>
+          </p>
+          <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">{preview.title}</p>
+          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{preview.body}</p>
+        </div>
+      ) : null}
 
       {!isReminder && install === "ios-steps" ? (
         <ol className="mt-3 space-y-1.5 rounded-xl bg-[var(--surface-muted)] px-4 py-3 text-sm text-[var(--text-secondary)]">
