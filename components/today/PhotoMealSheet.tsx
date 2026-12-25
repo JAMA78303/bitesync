@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Camera, ImageIcon, Loader2, Plus, X } from "lucide-react";
 import { savePhotoMeal } from "@/app/(app)/today/photo-actions";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { refreshNativeReminders } from "@/lib/native/reminders";
 import { useToast } from "@/components/ui/use-toast";
 import { sendAppEvent } from "@/lib/analytics/events";
 import type { Person } from "@/lib/nutrition/drv";
@@ -226,6 +227,8 @@ export function PhotoMealSheet({ onClose, person, replace = null }: Props) {
       savedRef.current = true;
       toast({ title: "Added to today", description: `${title.trim() || "Your meal"} is on today's ${MEAL_LABELS[mealType].toLowerCase()}.` });
       onClose();
+      // It may have replaced tonight's dinner.
+      refreshNativeReminders();
       router.refresh();
     });
   }

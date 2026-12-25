@@ -1,43 +1,50 @@
 import { LocalNotifications, type LocalNotificationSchema } from "@capacitor/local-notifications";
 import { Preferences } from "@capacitor/preferences";
-import { getPlannedWeekStarts } from "@/app/(app)/planner/upcoming-actions";
+import { getPlannedWeekStarts, getUpcomingDinners } from "@/app/(app)/planner/upcoming-actions";
 import { getFastingReminders } from "@/app/(app)/settings/fasting/actions";
-import type { PushPreferences } from "@/app/(app)/settings/push-actions";
+import { trackReminderOpened } from "@/lib/analytics/events";
 import { FASTING_REMINDER_DAYS } from "@/lib/fasting/reminderTimes";
 import { NATIVE_WEEKLY_BODY, REMINDER_PAYLOADS, TEST_REMINDER_PAYLOAD } from "@/lib/push/reminderPayloads";
 import { isNativeApp, OFFLINE_GROCERY_KEY } from "@/lib/native/bridge";
-import { signOutOfPurchases } from "@/lib/native/purchases";
 import {
-  DAILY_REMINDER_HOUR,
-  upcomingWeekStarts,
-  WEEKLY_REMINDER_WEEKS,
-  weeklyReminderTimes,
-} from "@/lib/native/reminderSchedule";
+  DINNER_REMINDER_DAYS,
+  dinnerReminders,
+  parseNativeReminderPrefs,
+  type NativeReminderPrefs,
+} from "@/lib/native/dinnerReminders";
+import { signOutOfPurchases } from "@/lib/native/purchases";
+import { upcomingWeekStarts, WEEKLY_REMINDER_WEEKS, weeklyReminderTimes } from "@/lib/native/reminderSchedule";
+import { toLocalISO } from "@/lib/utils/dates";
 
 /**
  * Reminders in the iPhone app. The app can't receive the site's web push, so
- * it schedules the same two reminders on the phone (lib/native/reminderSchedule.ts
- * says when). They're re-planned when the app opens or comes back to the front,
- * and after a plan changes in the app (refreshNativeReminders), which is how a
- * week planned since then loses its Sunday reminder. Client-side only.
+ * it schedules its own on the phone: the Sunday one to plan an empty week
+ * (lib/native/reminderSchedule.ts) and the 5pm one naming tonight's dinner
+ * (lib/native/dinnerReminders.ts). They're re-planned when the app opens or
+ * comes back to the front, and after a plan changes in the app
+ * (refreshNativeReminders), which is how a swapped dinner gets its new name.
+ * Client-side only.
  */
 
 const PREFS_KEY = "reminders";
 // Fixed ids, so re-planning replaces our reminders instead of stacking them.
 const WEEKLY_IDS = Array.from({ length: WEEKLY_REMINDER_WEEKS }, (_, i) => 1001 + i); // one per Sunday
-const DAILY_ID = 2001;
+// The evening "check tomorrow's plan" reminder the dinner one replaced. Never
+// scheduled now, only cancelled on phones that still hold it.
+const OLD_DAILY_ID = 2001;
+const DINNER_IDS = Array.from({ length: DINNER_REMINDER_DAYS }, (_, i) => 2101 + i); // one per evening
 const TEST_ID = 2999;
 // Ramadan and other fasting days (lib/fasting/reminderTimes.ts): suhoor and
 // "plan tomorrow's iftar", at most one of each a day for two weeks. With the
-// four Sundays and the evening one that's 33 of iOS's 64 pending notifications.
+// four Sundays and two weeks of dinners that's 46 of iOS's 64 pending notifications.
 const SUHOOR_IDS = Array.from({ length: FASTING_REMINDER_DAYS }, (_, i) => 3001 + i);
 const IFTAR_PLAN_IDS = Array.from({ length: FASTING_REMINDER_DAYS }, (_, i) => 3101 + i);
 const FASTING_IDS = [...SUHOOR_IDS, ...IFTAR_PLAN_IDS];
-const GENERAL_IDS = [...WEEKLY_IDS, DAILY_ID];
+const GENERAL_IDS = [...WEEKLY_IDS, OLD_DAILY_ID, ...DINNER_IDS];
 
 export const NOTIFICATIONS_BLOCKED_MESSAGE =
   "Notifications are off for BiteSync. Turn them on in your iPhone's Settings → BiteSync → Notifications.";
-const PLANNED_WEEKS_FAILED_MESSAGE = "Couldn't check which weeks you've planned. Please try again.";
+const PLAN_CHECK_FAILED_MESSAGE = "Couldn't check your meal plan. Please try again.";
 
 // Every change to the schedule runs one after another. Otherwise a slow sync
 // that started before "Turn off" could finish after it and bring reminders back.
@@ -49,18 +56,9 @@ function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
 }
 
 /** Null until reminders are first turned on in the app. */
-export async function getNativeReminderPrefs(): Promise<PushPreferences | null> {
+export async function getNativeReminderPrefs(): Promise<NativeReminderPrefs | null> {
   const { value } = await Preferences.get({ key: PREFS_KEY });
-  if (!value) return null;
-  try {
-    const parsed = JSON.parse(value) as Partial<PushPreferences>;
-    return {
-      weeklyPlanReminder: parsed.weeklyPlanReminder === true,
-      dailyLogReminder: parsed.dailyLogReminder === true,
-    };
-  } catch {
-    return null;
-  }
+  return parseNativeReminderPrefs(value);
 }
 
 /** Whether the phone lets BiteSync notify; "prompt" means it hasn't asked yet. */
@@ -74,7 +72,7 @@ export async function nativeNotificationPermission(): Promise<"granted" | "denie
 /**
  * Turning on fasting reminders in Settings → Ramadan & fasting: asks the
  * phone once if it hasn't been asked. They follow the fasting settings, not
- * the weekly/evening reminder switch.
+ * the Sunday/dinner reminder switches.
  */
 export async function ensureNativeNotificationPermission(): Promise<boolean> {
   if (!isNativeApp()) return false;
@@ -85,7 +83,7 @@ export async function ensureNativeNotificationPermission(): Promise<boolean> {
 }
 
 /** Asks the phone for permission, then saves the choice and schedules. Throws if notifications are blocked. */
-export async function turnOnNativeReminders(prefs: PushPreferences): Promise<void> {
+export async function turnOnNativeReminders(prefs: NativeReminderPrefs): Promise<void> {
   const { display } = await LocalNotifications.requestPermissions();
   if (display !== "granted") throw new Error(NOTIFICATIONS_BLOCKED_MESSAGE);
   await saveNativeReminderPrefs(prefs);
@@ -96,7 +94,7 @@ export async function turnOnNativeReminders(prefs: PushPreferences): Promise<voi
  * previous choice is put back and this throws, so the screen never shows a
  * setting the phone isn't following.
  */
-export function saveNativeReminderPrefs(prefs: PushPreferences): Promise<void> {
+export function saveNativeReminderPrefs(prefs: NativeReminderPrefs): Promise<void> {
   return oneAtATime(async () => {
     const previous = await Preferences.get({ key: PREFS_KEY });
     await Preferences.set({ key: PREFS_KEY, value: JSON.stringify(prefs) });
@@ -118,7 +116,7 @@ export function turnOffNativeReminders(): Promise<void> {
   });
 }
 
-/** Re-plans from the saved choice. Rejects if the planned weeks couldn't be checked. */
+/** Re-plans from the saved choice. Rejects if the meal plan couldn't be checked. */
 export function syncNativeReminders(now = new Date()): Promise<void> {
   if (!isNativeApp()) return Promise.resolve();
   return oneAtATime(() => plan(now));
@@ -145,7 +143,7 @@ export async function clearNativeAccountData(): Promise<void> {
   ]);
 }
 
-/** Cancels the given reminders; by default the Sunday and evening ones. */
+/** Cancels the given reminders; by default the Sunday and dinner ones. */
 async function cancelReminders(ids: number[] = GENERAL_IDS): Promise<void> {
   const ours = new Set(ids);
   const { notifications } = await LocalNotifications.getPending();
@@ -155,15 +153,15 @@ async function cancelReminders(ids: number[] = GENERAL_IDS): Promise<void> {
 
 /**
  * A Sunday reminder before each of the next few weeks that is still empty, and
- * the evening one if it's on. Once the account can't plan (a trial that ended
- * without paying) there are no Sunday reminders, since planning needs Pro; the
- * evening one stays. If the planned weeks can't be fetched, the Sunday
- * reminders already scheduled are kept, the evening one is still updated, and
- * this rejects so a caller can say so.
+ * tonight's dinner for each evening that has one. Once the account can't plan
+ * (a trial that ended without paying) there are no Sunday reminders, since
+ * planning needs Pro; dinners already planned still get theirs. If either
+ * can't be fetched, the reminders of that kind already scheduled are kept, the
+ * other is still updated, and this rejects so a caller can say so.
  *
  * Fasting reminders (suhoor, "plan tomorrow's iftar") follow the fasting
  * settings instead of the switch above, so they're planned even when the
- * Sunday and evening ones are off. If they can't be fetched, the ones already
+ * Sunday and dinner ones are off. If they can't be fetched, the ones already
  * scheduled are kept, quietly: the next open tries again.
  */
 async function plan(now: Date): Promise<void> {
@@ -175,6 +173,7 @@ async function plan(now: Date): Promise<void> {
 
   const notifications: LocalNotificationSchema[] = [];
   let weeklyFailed = false;
+  let dinnersFailed = false;
 
   if (prefs?.weeklyPlanReminder) {
     const weeks = upcomingWeekStarts(now);
@@ -199,30 +198,40 @@ async function plan(now: Date): Promise<void> {
             title,
             body: NATIVE_WEEKLY_BODY,
             schedule: { at, allowWhileIdle: true },
-            extra: { url },
+            extra: { url, kind: "weekly" },
           });
         });
     }
   }
 
-  if (prefs?.dailyLogReminder) {
-    const { title, body, url } = REMINDER_PAYLOADS.daily;
-    notifications.push({
-      id: DAILY_ID,
-      title,
-      body,
-      schedule: { on: { hour: DAILY_REMINDER_HOUR, minute: 0 }, allowWhileIdle: true },
-      extra: { url },
-    });
+  if (prefs?.dinnerReminder) {
+    const result = await getUpcomingDinners(toLocalISO(now));
+    if ("error" in result) {
+      dinnersFailed = true;
+    } else {
+      dinnerReminders(now, result.dinners).forEach(({ at, title, body, url }, i) => {
+        notifications.push({
+          id: DINNER_IDS[i]!,
+          title,
+          body,
+          schedule: { at, allowWhileIdle: true },
+          extra: { url, kind: "dinner" },
+        });
+      });
+    }
   }
 
   const fasting = await fastingNotifications();
   if (fasting) notifications.push(...fasting);
 
-  const keep = new Set([...(weeklyFailed ? WEEKLY_IDS : []), ...(fasting ? [] : FASTING_IDS)]);
+  const keep = new Set([
+    ...(weeklyFailed ? WEEKLY_IDS : []),
+    ...(dinnersFailed ? DINNER_IDS : []),
+    ...(fasting ? [] : FASTING_IDS),
+  ]);
   await cancelReminders([...GENERAL_IDS, ...FASTING_IDS].filter((id) => !keep.has(id)));
   if (notifications.length) await LocalNotifications.schedule({ notifications });
-  if (weeklyFailed) throw new Error(PLANNED_WEEKS_FAILED_MESSAGE);
+  if (weeklyFailed || dinnersFailed) throw new Error(PLAN_CHECK_FAILED_MESSAGE);
 }
 
 /** The next two weeks of fasting reminders, or null if they couldn't be fetched. */
@@ -239,7 +248,7 @@ async function fastingNotifications(): Promise<LocalNotificationSchema[] | null>
   return result.reminders.flatMap((r) => {
     const id = r.kind === "suhoor" ? SUHOOR_IDS[suhoor++] : IFTAR_PLAN_IDS[iftarPlan++];
     if (id == null) return [];
-    return [{ id, title: r.title, body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true }, extra: { url: r.url } }];
+    return [{ id, title: r.title, body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true }, extra: { url: r.url, kind: r.kind } }];
   });
 }
 
@@ -247,7 +256,7 @@ async function fastingNotifications(): Promise<LocalNotificationSchema[] | null>
 export async function sendTestNativeReminder(): Promise<void> {
   const { title, body, url } = TEST_REMINDER_PAYLOAD;
   await LocalNotifications.schedule({
-    notifications: [{ id: TEST_ID, title, body, schedule: { at: new Date(Date.now() + 5000) }, extra: { url } }],
+    notifications: [{ id: TEST_ID, title, body, schedule: { at: new Date(Date.now() + 5000) }, extra: { url, kind: "test" } }],
   });
 }
 
@@ -259,6 +268,8 @@ export async function sendTestNativeReminder(): Promise<void> {
 export function listenForReminderTaps(): () => void {
   const handle = LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => {
     const url: unknown = notification.extra?.url;
+    const kind: unknown = notification.extra?.kind;
+    trackReminderOpened(typeof kind === "string" ? kind : "unknown");
     if (typeof url === "string" && url.startsWith("/") && !url.startsWith("//")) {
       window.location.assign(url);
     }

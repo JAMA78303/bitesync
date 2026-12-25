@@ -83,11 +83,16 @@ export function trackFirstRunStepViewed(step: number) {
 }
 
 /** Coming back each week: the reminder offer, add to home screen, one-tap planning. */
-export function trackReminderOffer(placement: "welcome" | "today", outcome: "on" | "not_now" | "failed") {
+export function trackReminderOffer(placement: "welcome" | "today" | "planner", outcome: "on" | "not_now" | "failed") {
   sendAppEvent("reminder_offer", { placement, outcome });
 }
 
-export function trackInstallOffer(placement: "welcome" | "today", outcome: string) {
+/** A reminder tapped in the iPhone app: whether the dinner one brings people back. */
+export function trackReminderOpened(kind: string) {
+  sendAppEvent("reminder_opened", { kind });
+}
+
+export function trackInstallOffer(placement: "welcome" | "today" | "planner", outcome: string) {
   sendAppEvent("install_offer", { placement, outcome });
 }
 

@@ -8,6 +8,8 @@ import { planningAccessError } from "@/lib/supabase/meal-plans";
 import { goalsFromProfile } from "@/lib/onboarding/starterLibrary";
 import { resolveUserToday } from "@/lib/onboarding/firstWeeks";
 import { planUpcomingWeeks } from "@/lib/planner/upcoming-weeks";
+import { addDaysISO, daysBetweenISO, isIsoDate, weekdayIndexISO } from "@/lib/fasting/isoDate";
+import { DINNER_REMINDER_DAYS, freezerFood, type UpcomingDinner } from "@/lib/native/dinnerReminders";
 
 /**
  * "Plan next week in one tap", from the Sunday reminder and the Today card.
@@ -91,4 +93,72 @@ export async function getPlannedWeekStarts(weekStarts: string[]) {
   const withMeals = new Set((entries ?? []).map((e) => e.meal_plan_id as string));
   const planned = plans.filter((p) => withMeals.has(p.id as string)).map((p) => p.week_start_date as string);
   return { success: true as const, planned: [...new Set(planned)], canPlan, planUntil };
+}
+
+type DinnerRow = {
+  meal_plan_id: string;
+  day_of_week: number;
+  eaten_at: string | null;
+  skipped_at: string | null;
+  recipe: {
+    id: string;
+    name: string;
+    archived_at: string | null;
+    recipe_ingredients: { name: string }[] | null;
+  } | null;
+};
+
+/**
+ * The dinners planned from `localToday` (the phone's own date, YYYY-MM-DD) for
+ * the iPhone app's dinner reminder: one a day, leaving out any already eaten or
+ * skipped. A day further than the reminders go, because each one also looks at
+ * the next day's meal.
+ */
+export async function getUpcomingDinners(localToday: string) {
+  if (!isIsoDate(localToday)) return { error: "Couldn't read the date." };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again." };
+
+  const monday = addDaysISO(localToday, -weekdayIndexISO(localToday));
+  const { data: plans, error } = await supabase
+    .from("meal_plans")
+    .select("id, week_start_date")
+    .eq("user_id", user.id)
+    .in("week_start_date", [monday, addDaysISO(monday, 7), addDaysISO(monday, 14)]);
+  if (error) return { error: error.message };
+  if (!plans?.length) return { success: true as const, dinners: [] as UpcomingDinner[] };
+
+  const { data: entries, error: entriesError } = await supabase
+    .from("meal_plan_entries")
+    .select(
+      "meal_plan_id, day_of_week, eaten_at, skipped_at, recipe:recipes (id, name, archived_at, recipe_ingredients (name))",
+    )
+    .in(
+      "meal_plan_id",
+      plans.map((p) => p.id as string),
+    )
+    .eq("meal_type", "dinner")
+    .not("recipe_id", "is", null)
+    .order("slot_index");
+  if (entriesError) return { error: entriesError.message };
+
+  const weekStarts = new Map(plans.map((p) => [p.id as string, p.week_start_date as string]));
+  const byDate = new Map<string, UpcomingDinner>();
+  for (const row of (entries ?? []) as unknown as DinnerRow[]) {
+    const weekStart = weekStarts.get(row.meal_plan_id);
+    if (!weekStart || !row.recipe || row.eaten_at || row.skipped_at) continue;
+    const date = addDaysISO(weekStart, row.day_of_week);
+    const ahead = daysBetweenISO(localToday, date);
+    if (ahead < 0 || ahead > DINNER_REMINDER_DAYS || byDate.has(date)) continue;
+    byDate.set(date, {
+      date,
+      recipeId: row.recipe.archived_at ? null : row.recipe.id,
+      name: row.recipe.name,
+      defrost: freezerFood((row.recipe.recipe_ingredients ?? []).map((i) => i.name)),
+    });
+  }
+  return { success: true as const, dinners: [...byDate.values()] };
 }

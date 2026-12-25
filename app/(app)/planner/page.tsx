@@ -25,6 +25,7 @@ import { fastingDayCalorieTarget, fastingDayIndexes, timesForDay } from "@/lib/f
 import { MEAL_TYPES } from "@/types";
 import { AutoPlannedWeekNote } from "@/components/planner/AutoPlannedWeekNote";
 import { FirstWeekReadyNote } from "@/components/planner/FirstWeekReadyNote";
+import { WeeklyHabitCard } from "@/components/habit/WeeklyHabitCard";
 import { FirstRunWelcomeAnalytics } from "@/components/onboarding/FirstRunWelcomeAnalytics";
 
 type Props = { searchParams: Promise<{ week?: string; welcome?: string; rest?: string; kept?: string }> };
@@ -219,6 +220,9 @@ export default async function PlannerPage({ searchParams }: Props) {
  proteinTarget={dailyProteinTarget}
  />
  ) : null}
+ {/* iPhone app only: they can see their week, so it's clear what a dinner
+ reminder would say. */}
+ {showFirstWeekNote ? <WeeklyHabitCard placement="planner" /> : null}
 
  {readOnly ? (
  <UpgradeCard
