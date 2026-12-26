@@ -21,9 +21,11 @@ import {
   TRIAL_DAYS,
   type Plan,
 } from "@/lib/billing/access";
+import { proBenefits } from "@/lib/billing/upgradeCopy";
 import {
   PRO_ANNUAL_MONTHLY_EQUIVALENT,
   PRO_ANNUAL_PRICE,
+  PRO_ANNUAL_SAVING_PERCENT,
   PRO_MONTHLY_PRICE,
 } from "@/lib/stripe/pricing";
 import {
@@ -57,14 +59,7 @@ type Props = {
   annualPriceId: string;
 };
 
-/** Everything Pro includes. Targets, macros and plan history are on every plan, so they aren't sold here. */
-const PRO_FEATURES = [
-  "AI week plans built around your targets",
-  "Vitamins and minerals for the week, not just macros",
-  "Unlimited recipes",
-  "AI-written methods for new recipes",
-  "Week planner and grocery lists",
-];
+const BENEFITS = proBenefits("web");
 
 /** The free plan that accounts from before the trial kept. */
 const FREE_FEATURES = [
@@ -342,7 +337,7 @@ export function BillingClient({
             </div>
             <div className="p-5">
               <div className="mb-6">
-                <FeatureList items={PRO_FEATURES} tone="card" />
+                <FeatureList items={BENEFITS} tone="card" />
               </div>
 
               {paying ? (
@@ -479,18 +474,18 @@ export function BillingClient({
                 <div className="mb-1 flex items-center gap-2">
                   <Zap className="h-4 w-4 text-amber-300" />
                   <p className="font-semibold text-[var(--text-on-brand)]">
-                    {plan === "trial" ? "Keep Pro after your trial" : "Upgrade to Pro"}
+                    {plan === "trial" ? "Keep your weeks planned" : plan === "expired" ? "Plan your next week" : "Upgrade to Pro"}
                   </p>
                 </div>
                 <p className="mb-5 text-sm text-[var(--text-on-brand-muted)]">
-                  AI week plans, vitamins and minerals, and unlimited recipes.
+                  BiteSync Pro, built by a dietitian.
                 </p>
 
                 {plan === "trial" ? (
                   <p className="mb-5 rounded-xl bg-[var(--surface-overlay)]/10 px-3 py-2.5 text-sm text-[var(--text-on-brand)]">
                     {deferCharge
-                      ? `Upgrade now and you won't be charged until your trial ends${trialEndsOn}.`
-                      : "Your trial has less than 2 days left, so if you upgrade now you'll be charged today."}
+                      ? `Subscribe now and you won't be charged until your trial ends${trialEndsOn}.`
+                      : "Your trial has less than 2 days left, so if you subscribe now you'll be charged today."}
                   </p>
                 ) : null}
 
@@ -500,7 +495,7 @@ export function BillingClient({
                     onClick={() => setBilling("monthly")}
                     className={`flex-1 rounded-lg py-2.5 text-xs font-medium transition ${
                       billing === "monthly"
-                        ? "bg-[var(--surface-card)] text-[var(--brand-sage)] shadow-sm"
+                        ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-sm"
                         : "text-[var(--text-on-brand-muted)] hover:text-[var(--text-on-brand)]"
                     }`}
                   >
@@ -511,12 +506,16 @@ export function BillingClient({
                     onClick={() => setBilling("annual")}
                     className={`flex-1 rounded-lg py-2.5 text-xs font-medium transition ${
                       billing === "annual"
-                        ? "bg-[var(--surface-card)] text-[var(--brand-sage)] shadow-sm"
+                        ? "bg-[var(--surface-card)] text-[var(--text-primary)] shadow-sm"
                         : "text-[var(--text-on-brand-muted)] hover:text-[var(--text-on-brand)]"
                     }`}
                   >
                     Annual
-                    <span className="ml-1 text-amber-300">−30%</span>
+                    {PRO_ANNUAL_SAVING_PERCENT ? (
+                      <span className="ml-1.5 rounded-full bg-[var(--accent-lime)] px-2 py-0.5 text-2xs font-bold text-[var(--on-lime)]">
+                        Save {PRO_ANNUAL_SAVING_PERCENT}%
+                      </span>
+                    ) : null}
                   </button>
                 </div>
 
@@ -531,33 +530,36 @@ export function BillingClient({
                       <span className="text-3xl font-bold text-[var(--text-on-brand)]">{PRO_ANNUAL_PRICE}</span>
                       <span className="ml-1 text-sm text-[var(--text-on-brand-muted)]">/year</span>
                       <p className="mt-0.5 text-xs text-[var(--text-on-brand-muted)]">
-                        ~{PRO_ANNUAL_MONTHLY_EQUIVALENT}/month — save vs monthly
+                        Works out to {PRO_ANNUAL_MONTHLY_EQUIVALENT} a month
                       </p>
                     </div>
                   )}
                 </div>
 
                 <div className="mb-5">
-                  <FeatureList items={PRO_FEATURES} tone="brand" />
+                  <FeatureList items={BENEFITS} tone="brand" />
                 </div>
 
+                {/* The "!"s matter: Button sets its own text colour, and without them
+                    it won, leaving white words on a white button. */}
                 <Button
                   onClick={handleUpgrade}
                   disabled={isPending}
-                  className="w-full bg-[var(--surface-card)] font-semibold text-[var(--brand-sage)] shadow-md hover:bg-[var(--surface-brand-subtle)]"
+                  className="w-full bg-[var(--accent-lime)]! font-semibold text-[var(--on-lime)]! shadow-md hover:opacity-90"
                 >
                   {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                   {isPending
                     ? "Redirecting to checkout..."
-                    : `Upgrade — ${billing === "monthly" ? `${PRO_MONTHLY_PRICE}/mo` : `${PRO_ANNUAL_PRICE}/yr`}`}
+                    : `Subscribe for ${billing === "monthly" ? `${PRO_MONTHLY_PRICE} a month` : `${PRO_ANNUAL_PRICE} a year`}`}
                 </Button>
+                <p className="mt-3 text-center text-sm font-medium text-[var(--text-on-brand)]">Cancel any time</p>
 
                 {/* Say it renews before they pay, not only that they can cancel — UK
                     consumer rules expect automatic renewal to be clear up front. */}
-                <p className="mt-3 text-center text-xs text-[var(--text-on-brand-muted)]">
+                <p className="mt-1 text-center text-xs text-[var(--text-on-brand-muted)]">
                   {deferCharge ? `First payment when your trial ends${trialEndsOn}, then renews` : "Renews"} automatically
-                  every {billing === "monthly" ? "month" : "year"} until you cancel · Cancel anytime ·
-                  Secure checkout with Stripe
+                  every {billing === "monthly" ? "month" : "year"} until you cancel · Secure
+                  checkout with Stripe
                 </p>
               </div>
             </div>
