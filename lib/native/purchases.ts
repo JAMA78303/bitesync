@@ -29,6 +29,8 @@ export type ProOffer = {
   period: "month" | "year";
   /** Apple's own price text for the buyer's App Store country, e.g. "£6.99". */
   price: string;
+  /** The same price as a number, only for working out the yearly saving. */
+  amount: number;
   /** The yearly price per month, where Apple supplies it. */
   perMonth: string | null;
   pkg: PurchasesPackage;
@@ -41,10 +43,11 @@ export async function loadProOffers(userId: string): Promise<ProOffer[]> {
   const offers: ProOffer[] = [];
   if (current?.annual) {
     const { product } = current.annual;
-    offers.push({ period: "year", price: product.priceString, perMonth: product.pricePerMonthString, pkg: current.annual });
+    offers.push({ period: "year", price: product.priceString, amount: product.price, perMonth: product.pricePerMonthString, pkg: current.annual });
   }
   if (current?.monthly) {
-    offers.push({ period: "month", price: current.monthly.product.priceString, perMonth: null, pkg: current.monthly });
+    const { product } = current.monthly;
+    offers.push({ period: "month", price: product.priceString, amount: product.price, perMonth: null, pkg: current.monthly });
   }
   return offers;
 }

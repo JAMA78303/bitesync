@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { syncApplePurchase } from "@/app/(app)/billing/iap-actions";
 import { TRIAL_DAYS, type Plan } from "@/lib/billing/access";
+import { chargedTodayNote, proBenefits, yearlySavingPercent } from "@/lib/billing/upgradeCopy";
 import { trackUpgradePrompt } from "@/lib/analytics/events";
 import { buyPro, loadProOffers, restorePro, type ProOffer } from "@/lib/native/purchases";
 import { ds } from "@/lib/ui/classes";
@@ -16,16 +17,13 @@ type Props = {
   /** Who bills a paying account; "apple" means it was bought here. */
   store: "stripe" | "apple" | null;
   trialDaysLeft: number | null;
+  /** When the running trial ends (ISO), or null off trial. */
+  trialEndsAt: string | null;
   /** A paid subscription ended, rather than a trial running out. */
   lapsed: boolean;
 };
 
-const PRO_FEATURES = [
-  "AI week plans built around your targets",
-  "Vitamins and minerals for the week, not just macros",
-  "Unlimited recipes",
-  "Week planner and grocery lists",
-];
+const BENEFITS = proBenefits("app");
 
 /** Where Apple lets people manage or cancel a subscription. */
 const MANAGE_URL = "https://apps.apple.com/account/subscriptions";
@@ -34,14 +32,14 @@ function heading(plan: Plan, trialDaysLeft: number | null, lapsed: boolean): { t
   if (plan === "trial") {
     const n = trialDaysLeft ?? 1;
     return {
-      title: "Keep Pro after your trial",
+      title: "Keep your weeks planned",
       subtitle: `${n} ${n === 1 ? "day" : "days"} left of your free ${TRIAL_DAYS}-day trial.`,
     };
   }
   if (plan === "expired") {
     return lapsed
-      ? { title: "BiteSync Pro", subtitle: "Your Pro subscription has ended. Everything you made is still here." }
-      : { title: "BiteSync Pro", subtitle: `Your ${TRIAL_DAYS}-day trial has ended. Everything you made is still here.` };
+      ? { title: "Plan your next week", subtitle: "Your Pro subscription has ended. Everything you made is still here." }
+      : { title: "Plan your next week", subtitle: `Your ${TRIAL_DAYS}-day trial has ended. Everything you made is still here.` };
   }
   return { title: "BiteSync Pro", subtitle: "Plan every week to your targets." };
 }
@@ -52,7 +50,7 @@ function heading(plan: Plan, trialDaysLeft: number | null, lapsed: boolean): { t
  * the wording Apple requires for auto-renewing subscriptions (price, period,
  * renewal, terms and privacy links) is on the screen before the purchase.
  */
-export function NativePaywall({ userId, plan, store, trialDaysLeft, lapsed }: Props) {
+export function NativePaywall({ userId, plan, store, trialDaysLeft, trialEndsAt, lapsed }: Props) {
   const router = useRouter();
   const [offers, setOffers] = useState<ProOffer[] | null>(null);
   const [selected, setSelected] = useState<"month" | "year">("year");
@@ -155,6 +153,10 @@ export function NativePaywall({ userId, plan, store, trialDaysLeft, lapsed }: Pr
 
   const copy = heading(plan, trialDaysLeft, lapsed);
   const chosen = offers?.find((o) => o.period === selected) ?? null;
+  const saving = yearlySavingPercent(
+    offers?.find((o) => o.period === "month")?.amount,
+    offers?.find((o) => o.period === "year")?.amount,
+  );
 
   return (
     <div className={ds.pageContent}>
@@ -166,7 +168,7 @@ export function NativePaywall({ userId, plan, store, trialDaysLeft, lapsed }: Pr
       <section className={`${ds.mobileGutter} mx-auto max-w-2xl space-y-4`}>
         <div className={`${ds.card} p-6`}>
           <ul className="space-y-2.5">
-            {PRO_FEATURES.map((feature) => (
+            {BENEFITS.map((feature) => (
               <li key={feature} className="flex items-start gap-2.5 text-sm text-[var(--text-primary)]">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden />
                 {feature}
@@ -193,8 +195,13 @@ export function NativePaywall({ userId, plan, store, trialDaysLeft, lapsed }: Pr
                   }`}
                 >
                   <span className="min-w-0">
-                    <span className="block text-sm font-bold text-[var(--text-primary)]">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-[var(--text-primary)]">
                       BiteSync Pro {offer.period === "year" ? "Yearly" : "Monthly"}
+                      {offer.period === "year" && saving ? (
+                        <span className="rounded-full bg-[var(--accent-lime)] px-2 py-0.5 text-2xs font-bold text-[var(--on-lime)]">
+                          Save {saving}%
+                        </span>
+                      ) : null}
                     </span>
                     {offer.perMonth ? (
                       <span className="block text-xs text-[var(--text-muted)]">Works out to {offer.perMonth} a month</span>
@@ -214,9 +221,25 @@ export function NativePaywall({ userId, plan, store, trialDaysLeft, lapsed }: Pr
         {notice ? <p className="text-sm text-[var(--text-secondary)]">{notice}</p> : null}
 
         {chosen ? (
-          <button type="button" onClick={subscribe} disabled={isPending} className={`${ds.primaryBtn} w-full disabled:opacity-70`}>
-            {isPending ? "One moment…" : `Subscribe for ${chosen.price} a ${chosen.period}`}
-          </button>
+          <div className="space-y-3">
+            {plan === "trial" ? (
+              // Readable and next to the button, not in the small print: the
+              // trial days left are lost and the money goes today.
+              <p id="paywall-charge" className="text-sm leading-relaxed text-[var(--text-primary)]">
+                {chargedTodayNote(trialEndsAt, chosen.price, new Date())}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={subscribe}
+              disabled={isPending}
+              aria-describedby={plan === "trial" ? "paywall-charge" : undefined}
+              className={`${ds.primaryBtn} w-full disabled:opacity-70`}
+            >
+              {isPending ? "One moment…" : `Subscribe for ${chosen.price} a ${chosen.period}`}
+            </button>
+            <p className="text-center text-sm text-[var(--text-secondary)]">Cancel any time · Built by a dietitian</p>
+          </div>
         ) : offers !== null && !offers.length ? (
           <button type="button" onClick={load} className={`${ds.secondaryBtn} w-full`}>
             Try again

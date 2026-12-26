@@ -1,3 +1,5 @@
+import { yearlySavingPercent } from "@/lib/billing/upgradeCopy";
+
 /**
  * Single source for the subscription prices shown in the UI.
  *
@@ -25,4 +27,6 @@ export const PRO_MONTHLY_PRICE = "£6.99";
 export const PRO_ANNUAL_PRICE = "£59";
 /** Annual price divided across 12 months, for the "works out to" comparison. */
 export const PRO_ANNUAL_MONTHLY_EQUIVALENT = "£4.92";
+/** What a year saves against twelve months, rounded down. */
+export const PRO_ANNUAL_SAVING_PERCENT = yearlySavingPercent(PRO_MONTHLY_AMOUNT, PRO_ANNUAL_AMOUNT);
 export const FREE_PRICE = "£0";

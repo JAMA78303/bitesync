@@ -68,6 +68,7 @@ export default async function BillingPage({ searchParams }: Props) {
           plan={plan}
           store={paying ? "stripe" : (access?.store ?? null)}
           trialDaysLeft={onTrial ? access.trialDaysLeft : null}
+          trialEndsAt={onTrial ? access.trialEndsAt : null}
           lapsed={!paying && Boolean(access?.lapsed)}
         />
       );

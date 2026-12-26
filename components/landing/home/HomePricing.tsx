@@ -10,6 +10,7 @@ import {
   FREE_PRICE,
   PRO_ANNUAL_MONTHLY_EQUIVALENT,
   PRO_ANNUAL_PRICE,
+  PRO_ANNUAL_SAVING_PERCENT,
   PRO_MONTHLY_PRICE,
 } from "@/lib/stripe/pricing";
 
@@ -64,7 +65,7 @@ export function HomePricing() {
             Monthly
           </button>
           <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>
-            Yearly <span className="save">SAVE 30%</span>
+            Yearly <span className="save">SAVE {PRO_ANNUAL_SAVING_PERCENT}%</span>
           </button>
         </div>
       </div>
