@@ -231,28 +231,6 @@ export function BillingClient({
         </span>
       </header>
       <section className={`${ds.mobileGutter} mx-auto max-w-2xl space-y-6`}>
-
-        {/* Pro AI tools — visible to everyone (solid bg: Tailwind v4 uses bg-linear-* not bg-gradient-*) */}
-        <div className="rounded-[20px] border border-[var(--border-default)] bg-[var(--surface-brand-subtle)] p-5 md:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--green-deep)] text-[var(--accent-lime)] shadow-sm">
-              <Sparkles className="h-6 w-6" aria-hidden />
-            </div>
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="font-display text-base font-extrabold tracking-[-0.01em] text-[var(--text-primary)]">AI-assisted planning</p>
-                <span className="rounded-full bg-[var(--accent-lime)] px-2 py-0.5 text-2xs font-bold uppercase tracking-wide text-[var(--on-lime)]">
-                  Pro · beta
-                </span>
-              </div>
-              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                On Pro, the planner can draft your week with AI, built around your targets.
-                We&apos;re still tightening quality and availability.
-              </p>
-            </div>
-          </div>
-        </div>
-
         {showSuccess && isPro && (
           <div className={`flex items-start gap-3 rounded-2xl p-4 ${ds.successCallout}`}>
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand-sage)]">
