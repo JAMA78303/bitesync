@@ -1,13 +1,58 @@
+import { RawCookedConverter } from "@/components/calculator/RawCookedConverter";
+
 export const meta = {
-  title: "Raw or cooked weight? How to weigh rice, pasta and chicken for accurate macros",
-  seoTitle: "Raw or cooked weight? How to weigh food for accurate macros",
+  title: "Raw to cooked weight converter for rice, pasta and chicken",
+  seoTitle: "Raw to cooked weight converter: rice, pasta and chicken",
   description:
-    "Weigh food and log it in the same state. Rice triples in weight when cooked and chicken loses about 30%, so mixing raw and cooked figures skews your numbers.",
+    "Type 300 g of cooked rice and see the dry weight, calories and protein. Free converter for rice, pasta, lentils, chicken and salmon, plus which weight to log.",
   category: "Nutrition science",
   reviewedBy: "founder",
   datePublished: "2026-09-26",
-  dateModified: "2026-09-27",
+  dateModified: "2026-12-26",
 };
+
+export const faq = [
+  {
+    q: "Does rice double in weight when cooked?",
+    a: "It more than doubles. 100 g of dry white basmati becomes about 300 g once boiled, and 100 g of dry white long grain becomes about 270 g. The extra weight is water, so the calories in the portion stay the same.",
+  },
+  {
+    q: "What is 300 g of cooked rice in raw weight?",
+    a: "About 100 g dry for white basmati, or about 111 g dry for white long grain.",
+  },
+  {
+    q: "How much does 1 kg of raw rice weigh after cooking?",
+    a: "About 3 kg for white basmati and about 2.7 kg for white long grain. It varies a little with how long you boil it and how well you drain it.",
+  },
+  {
+    q: "Should I weigh rice before or after cooking?",
+    a: "Before, dry, if you can, because dry weight doesn't change with cooking time. If it's already cooked, weigh it cooked and log it against a cooked entry.",
+  },
+  {
+    q: "What does raw weight mean?",
+    a: "The weight of a food before it's cooked. For rice and pasta that's the dry weight out of the packet. For meat and fish it's the weight before it goes in the pan.",
+  },
+  {
+    q: "Does pasta get heavier when cooked?",
+    a: "Yes. White dried pasta roughly doubles, so 100 g dry becomes about 200 g. Wholewheat spaghetti takes on more water and becomes about 250 g.",
+  },
+  {
+    q: "Why do two apps give different numbers for the same meal?",
+    a: "Often because one is using a raw entry and the other a cooked one. Check which state each entry refers to.",
+  },
+  {
+    q: "What about cooked chicken from a packet?",
+    a: "That's sold cooked, so weigh it as it comes and use a cooked entry.",
+  },
+];
+
+**300 g of cooked white basmati rice is about 100 g dry.** For anything else, pick your food and type the weight:
+
+<RawCookedConverter />
+
+As a rule of thumb, rice comes out at two and a half to three times its dry weight, pasta about doubles, and chicken loses around 30%. These are averages from the UK's official food data, so yours will vary a little with how long you cook it and how well you drain it.
+
+## Log food the way you weighed it
 
 **Weigh your food and log it in the same state it was in when you weighed it.** Raw weight goes with a raw nutrition entry; cooked weight goes with a cooked one. Mix them and the numbers can be out by a factor of three — 75 g of dry rice logged against a "boiled rice" entry records a third of the calories you actually ate.
 
@@ -22,6 +67,8 @@ So "100 g of rice" is two very different amounts of food depending on whether it
 | Food | Dry or raw, per 100 g | Cooked, per 100 g | 100 g dry or raw becomes about |
 |---|---|---|---|
 | White basmati rice | 351 kcal, 84 g carbs | 117 kcal, 27 g carbs (boiled) | 300 g cooked |
+| White long grain rice | 355 kcal, 85 g carbs | 131 kcal, 31 g carbs (boiled) | 270 g cooked |
+| Jasmine (Thai fragrant) rice | 352 kcal, 85 g carbs | 133 kcal, 32 g carbs (boiled) | 260 g cooked |
 | Brown basmati rice | 355 kcal, 78 g carbs | 131 kcal, 29 g carbs (boiled) | 270 g cooked |
 | White dried pasta | 343 kcal, 76 g carbs | 169 kcal, 37 g carbs (boiled) | 200 g cooked |
 | Wholewheat spaghetti | 329 kcal, 68 g carbs | 134 kcal, 28 g carbs (boiled) | 250 g cooked |
@@ -31,6 +78,19 @@ So "100 g of rice" is two very different amounts of food depending on whether it
 | Salmon, farmed | 217 kcal, 20 g protein (raw) | 232 kcal, 25 g protein (baked) | 80 g cooked |
 
 The last column is the one that catches people out: grains and pulses roughly double or triple, while meat and fish shrink by a fifth to a third.
+
+## Rice: dry to cooked weight
+
+| Dry rice | Cooked white basmati | Cooked white long grain |
+|---|---|---|
+| 50 g | 150 g | 135 g |
+| 75 g | 225 g | 203 g |
+| 100 g | 300 g | 270 g |
+| 200 g | 600 g | 540 g |
+| 250 g | 750 g | 675 g |
+| 1 kg | 3 kg | 2.7 kg |
+
+Going the other way, 100 g of cooked white basmati is about 33 g dry, 200 g is about 67 g, and 500 g is about 167 g.
 
 ## Two worked examples
 
@@ -49,7 +109,7 @@ The chicken error is the more dangerous of the two for anyone working to a prote
 
 Either works if you're consistent. For cooking at home, **raw (or dry) is usually easier and more accurate**, for three reasons:
 
-1. **It's what the packet and the recipe give you.** Nutrition labels on dry rice, pasta and raw meat are per 100 g as sold.
+1. **It's what the packet and the recipe give you.** Nutrition labels on dry rice, pasta and raw meat are usually per 100 g as sold. Some rice and pasta packets list the cooked figures instead, so check which one yours gives.
 2. **It doesn't depend on how you cooked it.** Cooked weight varies with how long you boil, how much you drain, and how well done the meat is. Dry weight doesn't.
 3. **It matches your shopping list.** The 500 g of chicken on the list is the 500 g on the scales.
 
@@ -75,20 +135,10 @@ BiteSync's recipes follow the same rule, so you don't have to think about it:
 
 Nutrition comes from the UK CoFID data shown above, matched ingredient by ingredient.
 
-## Quick answers
+## Does cooking change the calories in food?
 
-**Should I weigh rice before or after cooking?**
-Before, dry, if you can. It's what the packet's nutrition label refers to, and it doesn't change with cooking time.
-
-**Does cooking change the calories in food?**
 Not the calories on the label. Those are based on what the food contains, and a portion gets the same figure whether you weigh it raw or cooked, provided you use the matching entry.
 
 It does change how much of that energy your body gets out. Heat breaks down starch and protein, making them easier to digest. In a 2011 study in *PNAS*, mice fed cooked meat and cooked sweet potato gained more weight than mice fed the same foods raw, with no difference in how much they ate or how active they were ([Carmody, Weintraub and Wrangham, 2011](https://doi.org/10.1073/pnas.1112128108)).
 
 No food table or nutrition label adjusts for this — CoFID doesn't, and neither does any tracking app — so it doesn't change how you should weigh and log. It is one reason tracked calories are a good estimate rather than an exact measure. Oil you add to the pan is separate: count it on its own.
-
-**Why do two apps give different numbers for the same meal?**
-Usually because one is using a raw entry and the other a cooked one. Check which state each entry refers to.
-
-**What about cooked chicken from a packet?**
-That's sold cooked, so weigh it as it comes and use a cooked entry.
