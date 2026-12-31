@@ -72,6 +72,7 @@ export const POST_SLUGS = [
   "1800-calorie-high-protein-meal-plan",
   "best-meal-planning-app",
   "healthy-weekly-shopping-list",
+  "how-much-iron-do-you-need",
 ] as const;
 
 export type PostSlug = (typeof POST_SLUGS)[number];
