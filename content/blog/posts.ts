@@ -71,6 +71,7 @@ export const POST_SLUGS = [
   "chatgpt-meal-plan-accuracy",
   "1800-calorie-high-protein-meal-plan",
   "best-meal-planning-app",
+  "healthy-weekly-shopping-list",
 ] as const;
 
 export type PostSlug = (typeof POST_SLUGS)[number];
