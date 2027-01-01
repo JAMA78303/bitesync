@@ -623,6 +623,7 @@ export default async function LandingPage() {
             <span>© {new Date().getFullYear()} BiteSync</span>
             <span className="flex flex-wrap gap-x-5 gap-y-2">
               <Link href="/macro-calculator">Macro calculator</Link>
+              <Link href="/high-protein-recipes">High-protein recipes</Link>
               <a href={APP_STORE_URL}>iPhone app</a>
               <Link href="/privacy">Privacy policy</Link>
               <Link href="/terms">Terms</Link>

@@ -3,6 +3,7 @@ import { APP_STORE_URL } from "@/lib/appStore";
 import { TRIAL_DAYS } from "@/lib/billing/access";
 import { FOUNDER, FOUNDER_BYLINE } from "@/lib/founder";
 import { loadAllPosts } from "@/content/blog/posts";
+import { RECIPES, RECIPES_PATH } from "@/content/recipes";
 import { PRO_ANNUAL_PRICE, PRO_MONTHLY_PRICE } from "@/lib/stripe/pricing";
 
 export const dynamic = "force-static";
@@ -63,6 +64,7 @@ export async function GET() {
     `- [Home](${BASE}/)`,
     `- [Why I built BiteSync — ${FOUNDER_BYLINE}](${BASE}${FOUNDER.path})`,
     `- [Free macro calculator](${BASE}/macro-calculator): daily calories, protein, carbs and fat for a goal, using the same method and safety limits as BiteSync's planner. No sign-up.`,
+    `- [High-protein recipes](${BASE}${RECIPES_PATH}): ${RECIPES.length} recipes with 30 g of protein or more a portion, each with its full nutrition.`,
     `- [Blog](${BASE}/blog)`,
     `- [Privacy](${BASE}/privacy)`,
     `- [Terms](${BASE}/terms)`,
@@ -70,6 +72,12 @@ export async function GET() {
     "## Articles",
     "",
     ...posts.map((p) => `- [${p.title}](${BASE}/blog/${p.slug}): ${p.description}`),
+    "",
+    "## Recipes",
+    "",
+    ...RECIPES.map(
+      (r) => `- [${r.title}](${BASE}${RECIPES_PATH}/${r.slug}): ${r.nutrition.protein} g protein, ${r.nutrition.kcal} kcal a portion`,
+    ),
     "",
     "## FAQ",
     "",

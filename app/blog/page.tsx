@@ -48,6 +48,13 @@ export default async function BlogIndexPage() {
         <p className="mt-2 text-base text-[var(--text-secondary)]">
           Nutrition science and meal planning, without the noise.
         </p>
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">
+          Looking for something to cook?{" "}
+          <Link href="/high-protein-recipes" className="font-medium text-[var(--text-link)] hover:underline">
+            See our high-protein recipes
+          </Link>
+          .
+        </p>
         <ul className="mt-10 space-y-8">
           {posts.map((post) => (
             <li key={post.slug}>
