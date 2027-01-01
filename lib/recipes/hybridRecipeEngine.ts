@@ -64,6 +64,8 @@ export type GenerateHybridRecipeInput = {
   hard: HardDietConstraints;
   targetDailyCalories: number;
   targetDailyProtein?: number;
+  /** Size this meal directly, instead of as the slot's usual share of the day (Swap filling a gap). */
+  mealTarget?: { kcal: number; protein: number };
   existing: ExistingLibrarySnapshot;
   acceptedInBatch: HybridRecipeDraft[];
   useLlmMethod?: boolean;
@@ -314,7 +316,7 @@ async function generateDraftForSlot(
 ): Promise<HybridRecipeDraft | null> {
   const flags = dietFlagsForSlot(input.slot, input.hard);
   const fraction = fractionForMealSlot(input.slot.mealSlot);
-  const rawTarget = Math.round(input.targetDailyCalories * fraction);
+  const rawTarget = Math.round(input.mealTarget?.kcal ?? input.targetDailyCalories * fraction);
   // The scaler lands on whichever composition is *closest* to the target, and
   // treats ±100 kcal as met. For snacks the cap is a ceiling, not a centre:
   // a target of exactly SNACK_MAX let it settle on 306 and call that fine, and
@@ -325,9 +327,11 @@ async function generateDraftForSlot(
     input.slot.mealSlot === "snack"
       ? Math.min(SNACK_MAX_CALORIES - SNACK_CEILING_MARGIN, Math.max(SNACK_MIN_CALORIES, rawTarget))
       : rawTarget;
-  const targetMealProteinG = input.targetDailyProtein
-    ? Math.round(input.targetDailyProtein * fraction)
-    : 0;
+  const targetMealProteinG = input.mealTarget
+    ? Math.round(input.mealTarget.protein)
+    : input.targetDailyProtein
+      ? Math.round(input.targetDailyProtein * fraction)
+      : 0;
 
   const requireFullLlm = input.requireFullLlmRecipe ?? false;
   const useLlmMethod = input.useLlmMethod !== false;

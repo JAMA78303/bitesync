@@ -76,7 +76,11 @@ export async function swapPlannedMeal(
   return swapPlannedMealImpl(entry_id, options);
 }
 
-export async function undoMealSwap(input: { changes: SwapChange[]; archivedRecipeId: string | null }) {
+export async function undoMealSwap(input: {
+  changes: SwapChange[];
+  archivedRecipeId: string | null;
+  createdRecipeIds?: string[];
+}) {
   const blocked = await planningAccessError();
   if (blocked) return { error: blocked };
   return undoMealSwapImpl(input);

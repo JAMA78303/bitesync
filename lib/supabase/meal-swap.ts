@@ -3,6 +3,7 @@
  * module: clients import the wrappers in meal-plan-actions.ts, which check
  * planning access first.
  */
+import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -11,9 +12,15 @@ import { fetchRecipeNutritionMap } from "@/lib/supabase/recipe-nutrition-query";
 import { selectAllPages } from "@/lib/supabase/selectAllPages";
 import { groceryListExists } from "@/lib/supabase/meal-plans";
 import { toUserFacingError } from "@/lib/errors/userFacing";
-import { pickSwapRecipe, type SwapCandidate } from "@/lib/planner/swap";
+import { pickSwapRecipe, swapPickFits, type SwapCandidate, type SwapContext } from "@/lib/planner/swap";
+import { draftAsCandidate, makeSwapRecipe } from "@/lib/planner/swapRecipe";
+import { isWithinDailyCalorieBand } from "@/lib/planner/calorie-bands";
+import { initialDietaryPreferencesFromProfile } from "@/lib/dietary/constraints";
+import { hardConstraintsFromPreferences } from "@/lib/recipes/bulkFillLibrary";
+import { insertGeneratedRecipe } from "@/lib/recipes/saveGeneratedRecipe";
+import { canCreateRecipe } from "@/lib/subscription";
 import { recipeDietWarnings, type ProfileDietPrefs } from "@/lib/utils/diet";
-import { getDailyCalorieTarget, getDailyProteinTarget } from "@/lib/utils/nutrition-targets";
+import { deriveNutritionTargets, getDailyCalorieTarget, getDailyProteinTarget } from "@/lib/utils/nutrition-targets";
 import type { MealType } from "@/types";
 
 /** One planned meal a swap changed, with what it was, so Undo can put it back. */
@@ -37,6 +44,10 @@ export type SwapMealResult =
       changes: SwapChange[];
       /** Set by "Don't suggest this again": the recipe moved to Archived. */
       archivedRecipeId: string | null;
+      /** Recipes made for this swap because nothing in the library fitted. Undo takes them away again. */
+      createdRecipeIds: string[];
+      /** The day's totals with the new meal, for the message. Null without a calorie target. */
+      day: { calories: number; calorieTarget: number; protein: number; onTarget: boolean } | null;
       /** The week has a shopping list, which won't include the new meal until it's updated. */
       groceryListStale: boolean;
     };
@@ -52,6 +63,12 @@ type EntryRow = {
   eaten_at: string | null;
   skipped_at: string | null;
 };
+
+/**
+ * Most recipes one press may make. "Don't suggest this again" can replace a
+ * meal on many days; after this the library's closest recipe is used.
+ */
+const MAX_NEW_RECIPES = 2;
 
 const ENTRY_COLUMNS =
   "id, meal_plan_id, recipe_id, day_of_week, meal_type, slot_index, quick_add_calories, eaten_at, skipped_at";
@@ -97,6 +114,7 @@ export async function loadSwapPool(
       name: r.name,
       calories: n?.calories ?? null,
       protein: n?.protein_g ?? null,
+      carbs: n?.carbs_g ?? null,
       ingredientNames: ingredientNames.get(r.id) ?? [],
       dietWarningCount: dietPrefs ? recipeDietWarnings(dietPrefs, r).length : 0,
     } satisfies SwapCandidate;
@@ -183,11 +201,15 @@ export async function swapPlannedMeal(
 
     const dailyCalorieTarget = profile ? getDailyCalorieTarget(profile) : null;
     const dailyProteinTarget = profile ? getDailyProteinTarget(profile) : null;
+    const dailyCarbTarget = dailyCalorieTarget ? deriveNutritionTargets(profile).carbs : null;
     const quickAddKcal = (e: EntryRow) => Number(e.quick_add_calories ?? 0) || 0;
 
     // Decide every replacement before writing any, updating the in-memory
     // week as we go so two swaps on one day don't pick the same recipe.
     const picks: { target: EntryRow; pick: SwapCandidate | null }[] = [];
+    const createdRecipeIds: string[] = [];
+    let first: { pick: SwapCandidate | null; ctx: SwapContext } | null = null;
+    let archivedNames: string[] | null = null;
     for (const target of targets) {
       const week = entries.filter((e) => e.meal_plan_id === target.meal_plan_id);
       const day = week.filter((e) => e.day_of_week === target.day_of_week && e.id !== target.id && !e.skipped_at);
@@ -200,7 +222,7 @@ export async function swapPlannedMeal(
         if (e.recipe_id) weekUseCount.set(e.recipe_id, (weekUseCount.get(e.recipe_id) ?? 0) + 1);
       }
       const current = byId.get(recipeId);
-      const pick = pickSwapRecipe(pool, {
+      const ctx: SwapContext = {
         mealType: target.meal_type,
         currentRecipeId: recipeId,
         currentCalories: current?.calories ?? null,
@@ -210,19 +232,49 @@ export async function swapPlannedMeal(
           0,
         ),
         dayOtherProtein: day.reduce((sum, e) => sum + (e.recipe_id ? (byId.get(e.recipe_id)?.protein ?? 0) : 0), 0),
+        dayOtherCarbs: day.reduce((sum, e) => sum + (e.recipe_id ? (byId.get(e.recipe_id)?.carbs ?? 0) : 0), 0),
         dayRecipeIds: day.map((e) => e.recipe_id).filter((id): id is string => Boolean(id)),
         weekUseCount,
         nearbyDayRecipeIds,
         dailyCalorieTarget,
         dailyProteinTarget,
+        dailyCarbTarget,
         skipRecipeIds: target.id === entry.id ? options.skipRecipeIds : undefined,
-      });
+      };
+      let pick = pickSwapRecipe(pool, ctx);
+
+      // Nothing in the library keeps the day on target, so make a recipe that
+      // does. Best effort: if it can't be made, the closest one is still used.
+      const avoidNames = [recipeId, ...(ctx.skipRecipeIds ?? [])]
+        .map((id) => byId.get(id)?.name)
+        .filter((n): n is string => Boolean(n));
+      if (
+        dailyCalorieTarget &&
+        createdRecipeIds.length < MAX_NEW_RECIPES &&
+        !swapPickFits(pick, ctx, avoidNames) &&
+        (await canCreateRecipe())
+      ) {
+        archivedNames ??= await loadArchivedNames(supabase, user.id);
+        const made = await makeAndSaveRecipe(supabase, user.id, {
+          ctx,
+          profile,
+          avoidNames,
+          names: [...pool.map((c) => c.name), ...archivedNames],
+        });
+        if (made) {
+          pool.push(made);
+          byId.set(made.id, made);
+          createdRecipeIds.push(made.id);
+          pick = made;
+        }
+      }
       if (!pick && !options.dontSuggest) {
         return {
           error: "Nothing else in your library fits this meal yet. Add a recipe or two and try again.",
         };
       }
       picks.push({ target, pick });
+      if (target.id === entry.id) first = { pick, ctx };
       if (pick) target.recipe_id = pick.id;
     }
 
@@ -233,7 +285,10 @@ export async function swapPlannedMeal(
         .update({ archived_at: new Date().toISOString() })
         .eq("id", recipeId)
         .eq("user_id", user.id);
-      if (error) return { error: toUserFacingError(error, "generic", "archiveRecipe") };
+      if (error) {
+        await removeUnusedCreated(supabase, user.id, createdRecipeIds);
+        return { error: toUserFacingError(error, "generic", "archiveRecipe") };
+      }
       archivedRecipeId = recipeId;
     }
 
@@ -245,7 +300,7 @@ export async function swapPlannedMeal(
           .update({ recipe_id: pick.id, quick_add_name: null, quick_add_calories: null })
           .eq("id", target.id);
         if (error) {
-          await undoMealSwapWith(supabase, user.id, { changes, archivedRecipeId });
+          await undoMealSwapWith(supabase, user.id, { changes, archivedRecipeId, createdRecipeIds });
           return { error: toUserFacingError(error, "generic", "swapPlannedMeal") };
         }
         changes.push({ entryId: target.id, previousRecipeId: recipeId });
@@ -253,7 +308,7 @@ export async function swapPlannedMeal(
         // "Don't suggest this again" with nothing to put in its place.
         const { error } = await supabase.from("meal_plan_entries").delete().eq("id", target.id);
         if (error) {
-          await undoMealSwapWith(supabase, user.id, { changes, archivedRecipeId });
+          await undoMealSwapWith(supabase, user.id, { changes, archivedRecipeId, createdRecipeIds });
           return { error: toUserFacingError(error, "generic", "swapPlannedMeal") };
         }
         changes.push({
@@ -269,21 +324,37 @@ export async function swapPlannedMeal(
       }
     }
 
-    const first = picks.find((p) => p.target.id === entry.id)?.pick ?? null;
+    const replacement = first?.pick ?? null;
+    const dayCalories = first ? first.ctx.dayOtherCalories + (replacement?.calories ?? 0) : 0;
     const groceryListStale = await groceryListExists(entry.meal_plan_id);
 
     revalidatePath("/planner");
     revalidatePath("/today");
-    if (archivedRecipeId) revalidatePath("/recipes");
+    if (archivedRecipeId || createdRecipeIds.length) revalidatePath("/recipes");
 
     return {
       success: true,
-      replacement: first
-        ? { recipeId: first.id, name: first.name, calories: first.calories, protein: first.protein }
+      replacement: replacement
+        ? {
+            recipeId: replacement.id,
+            name: replacement.name,
+            calories: replacement.calories,
+            protein: replacement.protein,
+          }
         : null,
       previousName,
       changes,
       archivedRecipeId,
+      createdRecipeIds,
+      day:
+        first && dailyCalorieTarget
+          ? {
+              calories: Math.round(dayCalories),
+              calorieTarget: Math.round(dailyCalorieTarget),
+              protein: Math.round(first.ctx.dayOtherProtein + (replacement?.protein ?? 0)),
+              onTarget: isWithinDailyCalorieBand(dayCalories, dailyCalorieTarget),
+            }
+          : null,
       groceryListStale,
     };
   } catch (err) {
@@ -295,10 +366,73 @@ export async function swapPlannedMeal(
   }
 }
 
+/** Names moved to Archived: a dish someone asked not to see again must not be made again. */
+async function loadArchivedNames(supabase: SupabaseClient, userId: string): Promise<string[]> {
+  const { data } = await supabase.from("recipes").select("name").eq("user_id", userId).not("archived_at", "is", null);
+  return (data ?? []).map((r) => String(r.name ?? "")).filter(Boolean);
+}
+
+async function makeAndSaveRecipe(
+  supabase: SupabaseClient,
+  userId: string,
+  opts: {
+    ctx: SwapContext;
+    profile: Parameters<typeof initialDietaryPreferencesFromProfile>[0];
+    avoidNames: string[];
+    names: string[];
+  },
+): Promise<SwapCandidate | null> {
+  try {
+    const draft = await makeSwapRecipe({
+      ctx: opts.ctx,
+      hard: hardConstraintsFromPreferences(initialDietaryPreferencesFromProfile(opts.profile)),
+      existing: { names: opts.names, signatures: [] },
+      avoidNames: opts.avoidNames,
+      seed: randomInt(0, 0x7fff_fffe) >>> 0,
+    });
+    if (!draft) return null;
+    const saved = await insertGeneratedRecipe(supabase, userId, {
+      name: draft.name,
+      description: draft.description,
+      ingredients: draft.ingredients,
+      steps: draft.steps,
+      recipeSource: "ai",
+      fitsVegetarian: draft.fitsVegetarian,
+      fitsVegan: draft.fitsVegan,
+      fitsGlutenFree: draft.fitsGlutenFree,
+    });
+    return saved ? draftAsCandidate(saved.id, draft) : null;
+  } catch (err) {
+    console.error("[makeAndSaveRecipe] failed", { error: err instanceof Error ? err.message : String(err) });
+    return null;
+  }
+}
+
+/**
+ * Delete recipes a swap made, when undoing it. The ids come back from the
+ * browser, so only the user's own generated recipes, made in the last day and
+ * on no plan, are ever deleted.
+ */
+async function removeUnusedCreated(supabase: SupabaseClient, userId: string, ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const { data: used, error } = await supabase.from("meal_plan_entries").select("recipe_id").in("recipe_id", ids);
+  if (error) return;
+  const inUse = new Set((used ?? []).map((e) => String(e.recipe_id)));
+  const unused = ids.filter((id) => !inUse.has(id));
+  if (!unused.length) return;
+  await supabase
+    .from("recipes")
+    .delete()
+    .in("id", unused)
+    .eq("user_id", userId)
+    .eq("source_type", "generated")
+    .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+}
+
 async function undoMealSwapWith(
   supabase: SupabaseClient,
   userId: string,
-  input: { changes: SwapChange[]; archivedRecipeId: string | null },
+  input: { changes: SwapChange[]; archivedRecipeId: string | null; createdRecipeIds?: string[] },
 ): Promise<{ error: string } | { success: true }> {
   const recipeIds = [
     ...new Set([...input.changes.map((c) => c.previousRecipeId), ...(input.archivedRecipeId ? [input.archivedRecipeId] : [])]),
@@ -362,6 +496,7 @@ async function undoMealSwapWith(
       });
     }
   }
+  await removeUnusedCreated(supabase, userId, (input.createdRecipeIds ?? []).slice(0, MAX_NEW_RECIPES));
   return { success: true };
 }
 
@@ -369,6 +504,7 @@ async function undoMealSwapWith(
 export async function undoMealSwap(input: {
   changes: SwapChange[];
   archivedRecipeId: string | null;
+  createdRecipeIds?: string[];
 }): Promise<{ error: string } | { success: true }> {
   try {
     const supabase = await createClient();
@@ -380,7 +516,7 @@ export async function undoMealSwap(input: {
     if ("error" in result) return result;
     revalidatePath("/planner");
     revalidatePath("/today");
-    if (input.archivedRecipeId) revalidatePath("/recipes");
+    if (input.archivedRecipeId || input.createdRecipeIds?.length) revalidatePath("/recipes");
     return result;
   } catch (err) {
     console.error("[undoMealSwap] failed", { error: err instanceof Error ? err.message : String(err) });
