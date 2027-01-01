@@ -335,7 +335,11 @@ export async function quickAddMeal(
 export async function removeSlotEntry(entry_id: string) {
   try {
     const supabase = await createClient();
-    const { error } = await supabase.from("meal_plan_entries").delete().eq("id", entry_id);
+    const { data: gone, error } = await supabase
+      .from("meal_plan_entries")
+      .delete()
+      .eq("id", entry_id)
+      .select("meal_plan_id");
     if (error) {
       console.error("[removeMealPlanEntry] failed", {
         entryId: entry_id,
@@ -346,7 +350,7 @@ export async function removeSlotEntry(entry_id: string) {
       return { error: toUserFacingError(error, "week-plan", "removeMealPlanEntry") };
     }
     revalidatePath("/planner");
-    return { success: true as const };
+    return { success: true as const, mealPlanId: (gone?.[0]?.meal_plan_id as string | undefined) ?? null };
   } catch (err) {
     console.error("[removeMealPlanEntry] failed", {
       entryId: entry_id,
@@ -378,23 +382,6 @@ export async function clearWeekEntries(meal_plan_id: string) {
   revalidatePath("/planner");
   revalidatePath("/today");
   return { success: true as const };
-}
-
-export async function groceryListExists(meal_plan_id: string): Promise<boolean> {
-  const supabase = await createClient();
-  const { count, error } = await supabase
-    .from("grocery_items")
-    .select("*", { count: "exact", head: true })
-    .eq("meal_plan_id", meal_plan_id)
-    .is("archived_at", null);
-  if (error && error.message.toLowerCase().includes("archived_at")) {
-    const { count: fallbackCount } = await supabase
-      .from("grocery_items")
-      .select("*", { count: "exact", head: true })
-      .eq("meal_plan_id", meal_plan_id);
-    return (fallbackCount ?? 0) > 0;
-  }
-  return (count ?? 0) > 0;
 }
 
 export type MealEntryStatus = "planned" | "eaten" | "skipped";

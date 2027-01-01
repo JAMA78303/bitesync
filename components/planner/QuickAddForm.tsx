@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { trackMealChanged } from "@/lib/analytics/events";
+import { groceryNote } from "@/lib/grocery/syncNote";
 import { quickAddMeal } from "@/lib/supabase/meal-plan-actions";
 import { useToast } from "@/components/ui/use-toast";
 import type { MealType } from "@/types";
@@ -45,6 +46,9 @@ export function QuickAddForm({ mealPlanId, day, mealType, slotIndex = 0, onDone,
  return;
  }
  trackMealChanged("quick_add");
+ if ("groceryList" in result && result.groceryList === "failed") {
+ toast({ title:"Meal added", description: groceryNote(result.groceryList) });
+ }
  onDone();
  });
  }

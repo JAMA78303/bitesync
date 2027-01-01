@@ -11,6 +11,7 @@ import {
   type GoalContext,
 } from "@/app/(app)/planner/ai-actions";
 import { trackWeekGenerated } from "@/lib/analytics/events";
+import { groceryNote } from "@/lib/grocery/syncNote";
 import { refreshNativeReminders } from "@/lib/native/reminders";
 import type { Plan } from "@/lib/billing/access";
 
@@ -61,9 +62,10 @@ export function GenerateAIWeekPlanButton({ plan, mealPlanId, goals }: Props) {
         const src =
           "planSource" in result && result.planSource === "claude" ? "Claude" : "Standard planner";
         const note = "notes" in result && result.notes ? ` ${result.notes}` : "";
+        const listNote = "groceryList" in result ? groceryNote(result.groceryList) : "";
         toast({
           title: "Weekly plan applied",
-          description: `${src}: 7 days, ${result.snackCountPerDay} snack slot(s)/day, ${result.recipePool} recipes.${note}`,
+          description: `${src}: 7 days, ${result.snackCountPerDay} snack slot(s)/day, ${result.recipePool} recipes.${note}${listNote ? ` ${listNote}` : ""}`,
         });
         // The plan still built, so this isn't destructive — but it is the only
         // place a rejected key or unfunded account ever becomes visible.

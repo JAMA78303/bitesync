@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getAccess, takeAiWeekPlan } from "@/lib/subscription";
 import { TRIAL_AI_PLAN_CAP } from "@/lib/billing/access";
+import { syncGroceryList } from "@/lib/supabase/grocery";
 import { planningAccessError } from "@/lib/supabase/meal-plans";
 import { fetchRecipeNutritionMap } from "@/lib/supabase/recipe-nutrition-query";
 import { getProfile } from "@/lib/supabase/profile";
@@ -979,7 +980,9 @@ async function runWeekPlan(
   } catch (err) {
     console.warn("[plan_runs] not recorded:", describeError(err));
   }
-  return result;
+  if (!("success" in result)) return result;
+  // Planning over a week that already has a grocery list brings the list with it.
+  return { ...result, groceryList: await syncGroceryList(input.mealPlanId) };
 }
 
 /** What a plan leaned towards: the nutrients that were low (labels, lowest first) and in which week. */

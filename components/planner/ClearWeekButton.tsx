@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { clearWeekEntries } from "@/lib/supabase/meal-plan-actions";
 import { trackMealChanged } from "@/lib/analytics/events";
+import { groceryNote } from "@/lib/grocery/syncNote";
 import { refreshNativeReminders } from "@/lib/native/reminders";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/use-toast";
@@ -37,7 +38,10 @@ export function ClearWeekButton({ mealPlanId }: Props) {
         return;
       }
       trackMealChanged("clear_week");
-      toast({ title: "Week cleared", description: "All meals removed from this week's plan." });
+      toast({
+        title: "Week cleared",
+        description: ["All meals removed from this week's plan.", groceryNote(result.groceryList)].filter(Boolean).join(" "),
+      });
       refreshNativeReminders();
       router.refresh();
     });

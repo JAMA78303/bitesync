@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { assignRecipeToSlot } from "@/lib/supabase/meal-plan-actions";
 import { trackMealChanged } from "@/lib/analytics/events";
+import { groceryNote } from "@/lib/grocery/syncNote";
 import { refreshNativeReminders } from "@/lib/native/reminders";
 import { useToast } from "@/components/ui/use-toast";
 import { recipeDietWarnings, type ProfileDietPrefs } from "@/lib/utils/diet";
@@ -85,6 +86,9 @@ export function RecipePickerModal({
  onAssigned();
  refreshNativeReminders();
  router.refresh();
+ if ("groceryList" in result && result.groceryList === "failed") {
+ toast({ title:"Meal added", description: groceryNote(result.groceryList) });
+ }
  });
  }
 

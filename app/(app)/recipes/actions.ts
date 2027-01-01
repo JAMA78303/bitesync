@@ -22,6 +22,7 @@ import { dietaryPreferencesToLegacyFlags, parseDietaryPreferences } from "@/lib/
 import { randomInt } from "node:crypto";
 import { canCreateRecipe, getAccess, getRecipeCount } from "@/lib/subscription";
 import { TRIAL_ENDED_RECIPES } from "@/lib/billing/access";
+import { plansAhead, syncGroceryLists } from "@/lib/supabase/grocery";
 import { getProfile } from "@/lib/supabase/profile";
 import { getDailyCalorieTarget } from "@/lib/utils/nutrition-targets";
 import {
@@ -541,6 +542,9 @@ export async function updateRecipe(payload: UpdateRecipePayload): Promise<Action
   );
   if (nutritionError) return { error: toUserFacingError(nutritionError, "recipe-save", "saveRecipeNutrition") };
 
+  // Its ingredients may be on the grocery list for a week it's planned in.
+  await syncGroceryLists(await plansAhead([recipeId]));
+
   revalidatePath("/recipes");
   revalidatePath(`/recipes/${recipeId}`);
   return { success: true, data: { id: recipeId }, message: "Recipe updated." };
@@ -556,8 +560,11 @@ export async function deleteRecipe(recipeId: string): Promise<ActionResult> {
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
+  // Looked up first: the recipe's planned meals are deleted with it.
+  const planIds = await plansAhead([id]);
   const { error } = await supabase.from("recipes").delete().eq("id", id).eq("user_id", user.id);
   if (error) return { error: toUserFacingError(error, "recipe-save", "recipeAction") };
+  await syncGroceryLists(planIds);
 
   revalidatePath("/recipes");
   revalidatePath("/planner");
@@ -610,6 +617,7 @@ export async function deleteArchivedRecipes(): Promise<ActionResult<{ deleted: n
   const ids = (archived ?? []).map((r) => r.id as string);
   if (!ids.length) return { success: true, data: { deleted: 0 }, message: "Archive is already empty." };
 
+  const planIdsAhead = await plansAhead(ids);
   // Only unpick planner entries for these recipes — active recipes stay planned.
   const { error: entriesError } = await supabase
     .from("meal_plan_entries")
@@ -621,6 +629,7 @@ export async function deleteArchivedRecipes(): Promise<ActionResult<{ deleted: n
 
   const { error } = await supabase.from("recipes").delete().in("id", ids).eq("user_id", user.id);
   if (error) return { error: toUserFacingError(error, "recipe-save", "deleteArchivedRecipes") };
+  await syncGroceryLists(planIdsAhead);
 
   revalidatePath("/recipes");
   revalidatePath("/planner");
@@ -667,6 +676,7 @@ export async function deleteAllRecipes(): Promise<ActionResult<{ deleted: number
     .select("id");
 
   if (error) return { error: toUserFacingError(error, "recipe-save", "deleteAllRecipes") };
+  await syncGroceryLists(await plansAhead());
 
   revalidatePath("/recipes");
   revalidatePath("/planner");
