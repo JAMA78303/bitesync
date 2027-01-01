@@ -1,11 +1,8 @@
 import Image from "next/image";
-import { Smartphone } from "lucide-react";
 import { ArticleCtaLink } from "@/components/blog/ArticleCtaLink";
+import { AppStoreBadge } from "@/components/shared/AppStoreBadge";
 import { APP_STORE_URL } from "@/lib/appStore";
 import { TRIAL_DAYS } from "@/lib/billing/access";
-
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors";
 
 /**
  * What BiteSync is, and the two ways to start, near the top of every article.
@@ -16,6 +13,7 @@ export function ArticleAppBox() {
   return (
     <aside
       aria-label="About BiteSync"
+      data-app-cta="start"
       className="mt-8 rounded-2xl border border-[var(--border-default)] bg-[var(--surface-muted)] p-5"
     >
       <div className="flex items-start gap-3.5">
@@ -35,22 +33,17 @@ export function ArticleAppBox() {
           </p>
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap gap-2.5">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         <ArticleCtaLink
           cta="signup"
           place="box"
           href="/signup"
-          className={`${BUTTON} bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)]`}
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--btn-primary-bg)] px-4 text-sm font-semibold text-[var(--btn-primary-text)] transition-colors hover:bg-[var(--btn-primary-hover)]"
         >
           Try it free
         </ArticleCtaLink>
-        <ArticleCtaLink
-          cta="app_store"
-          place="box"
-          href={APP_STORE_URL}
-          className={`${BUTTON} border border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-primary)] hover:border-[var(--brand-action)]`}
-        >
-          <Smartphone className="h-4 w-4" aria-hidden /> Get the iPhone app
+        <ArticleCtaLink cta="app_store" place="box" href={APP_STORE_URL} className="inline-flex rounded-lg">
+          <AppStoreBadge />
         </ArticleCtaLink>
       </div>
       <p className="mt-3 text-xs text-[var(--text-muted)]">{TRIAL_DAYS} days free. No card needed.</p>

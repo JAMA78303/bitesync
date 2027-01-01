@@ -13,7 +13,6 @@ import {
   Package,
   ShieldCheck,
   ShoppingBasket,
-  Smartphone,
   Sparkles,
   Target,
   X,
@@ -28,6 +27,8 @@ import { HomePricing } from "@/components/landing/home/HomePricing";
 import { HomeReveal } from "@/components/landing/home/HomeReveal";
 import { FAQ_ITEMS } from "@/components/landing/LandingFaq";
 import { TESTIMONIALS } from "@/components/landing/LandingTestimonials";
+import { AppBar } from "@/components/shared/AppBar";
+import { AppStoreBadge } from "@/components/shared/AppStoreBadge";
 import { APP_STORE_URL } from "@/lib/appStore";
 import { faqPageSchema, organizationSchema, softwareApplicationSchema, websiteSchema } from "@/lib/seo/structuredData";
 import { TRIAL_DAYS } from "@/lib/billing/access";
@@ -269,6 +270,7 @@ export default async function LandingPage() {
   const comparisonPosts = allPosts.filter((post) => post.category === "Comparisons");
 
   return (
+    <>
     <div className={`lp ${newsreader.variable}`}>
       <JsonLd data={organizationSchema()} />
       <JsonLd data={websiteSchema()} />
@@ -293,14 +295,14 @@ export default async function LandingPage() {
                 recipes, plans your whole week to your calorie and protein targets, and makes one grocery
                 list.
               </p>
-              <div className="hero-actions">
+              <div className="hero-actions" data-app-cta="start">
                 <HomeCtaLink cta="hero" className="btn btn-primary" href="/signup">
                   Plan my week — {TRIAL_DAYS} days free <ArrowRight className="h-[18px] w-[18px]" aria-hidden />
                 </HomeCtaLink>
                 {/* A full button, not a text link: the text version sat under the
                     calculator link and was easy to miss on a phone. */}
-                <HomeCtaLink cta="app_store_hero" className="btn btn-outline" href={APP_STORE_URL}>
-                  <Smartphone className="h-[18px] w-[18px]" aria-hidden /> Get the iPhone app
+                <HomeCtaLink cta="app_store_hero" className="hero-store-badge" href={APP_STORE_URL}>
+                  <AppStoreBadge height={52} />
                 </HomeCtaLink>
                 {/* Visitors from AI answers are often still comparing apps: give
                     them a step that needs no account. The calculator hands its
@@ -574,7 +576,7 @@ export default async function LandingPage() {
 
         <section className="block block--last">
           <div className="wrap">
-            <div className="cta lp-reveal">
+            <div className="cta lp-reveal" data-app-cta="end">
               <h2 className="h2">Hit your macros without the spreadsheet</h2>
               <p>
                 Plan your week, shop once and track every day — free for {TRIAL_DAYS} days, no card needed.
@@ -635,5 +637,8 @@ export default async function LandingPage() {
 
       <HomeReveal />
     </div>
+    {/* Outside .lp, whose link styles would otherwise reach it. */}
+    <AppBar />
+    </>
   );
 }

@@ -38,10 +38,10 @@ export function trackHomeCtaClicked(cta: string, source: string) {
   sendAppEvent("home_cta_clicked", { cta, source });
 }
 
-/** A button in an article: the box near the top, or the one at the end. */
+/** A button in an article or recipe: the box near the top, the bar that follows, or the one at the end. */
 export function trackArticleCtaClicked(props: {
   cta: "signup" | "app_store";
-  place: "box" | "end";
+  place: "box" | "bar" | "end";
   article: string;
   source: string;
 }) {

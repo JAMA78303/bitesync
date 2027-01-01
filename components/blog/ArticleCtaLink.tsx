@@ -20,7 +20,7 @@ export function ArticleCtaLink({
   children,
 }: {
   cta: "signup" | "app_store";
-  place: "box" | "end";
+  place: "box" | "bar" | "end";
   href: string;
   className?: string;
   children: ReactNode;

@@ -387,6 +387,10 @@
   align-items: center;
   gap: 16px 24px;
 }
+.lp .hero-store-badge {
+  display: inline-flex;
+  border-radius: 10px;
+}
 .lp .hero-text-link {
   color: var(--lp-ink);
   font-size: 14px;
