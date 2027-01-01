@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import { getMonday, toLocalISO, formatWeekLabel } from "@/lib/utils/dates";
+import { getMonday, toLocalISO, formatWeekLabel, weekRelation } from "@/lib/utils/dates";
 import { formatGrocerySubtitle } from "@/lib/utils/grocery-display";
 import { getMealPlanIdForWeek, getGroceryItems } from "@/lib/supabase/grocery";
+import { TrackView } from "@/components/analytics/TrackView";
 import { GroceryHeader } from "@/components/grocery/GroceryHeader";
 import { GroceryChecklist, GroceryDoneBanner } from "@/components/grocery/GroceryChecklist";
 import { GroceryTicksProvider } from "@/components/grocery/GroceryTicks";
@@ -99,6 +100,13 @@ export default async function GroceryPage({ searchParams }: Props) {
  const filledDays = Array.from(new Set((entries ?? []).map((entry) => entry.day_of_week))).sort((a, b) => a - b);
  const mealTypeSet = new Set((entries ?? []).map((entry) => entry.meal_type));
  const filledMealTypes = MEAL_TYPES.filter((mealType) => mealTypeSet.has(mealType));
+ const tracking = (
+ <TrackView
+ name="grocery_viewed"
+ view={mealPlanId}
+ props={{ week: weekRelation(weekStartISO), has_list: total > 0 }}
+ />
+ );
  const headerActions = (
  <GroceryListActions
  mealPlanId={mealPlanId}
@@ -113,7 +121,8 @@ export default async function GroceryPage({ searchParams }: Props) {
 
  if (total === 0) {
  return (
- <GroceryTicksProvider items={groceryItems}>
+ <GroceryTicksProvider items={groceryItems} listId={mealPlanId}>
+ {tracking}
  <div className={`${ds.mobilePage} ${ds.pageContent}`}>
  {/* With no list and no way to make one, Delete list is all that would be left. */}
  <GroceryHeader subtitle={subtitle} total={0} checked={0} actions={canGenerate ? headerActions : undefined} />
@@ -129,7 +138,8 @@ export default async function GroceryPage({ searchParams }: Props) {
  // Ticks show from the page's own state (GroceryTicksProvider), not this
  // render: a tick saves without re-rendering the page.
  return (
- <GroceryTicksProvider items={groceryItems}>
+ <GroceryTicksProvider items={groceryItems} listId={mealPlanId}>
+ {tracking}
  <div className={`${ds.mobilePage} ${ds.pageContent}`}>
  <GroceryHeader subtitle={subtitle} total={total} checked={checked} actions={headerActions} />
  <GroceryDoneBanner />

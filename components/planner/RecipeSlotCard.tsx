@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { removeSlotEntry, swapPlannedMeal, undoMealSwap } from "@/lib/supabase/meal-plan-actions";
 import type { SwapMealResult } from "@/lib/supabase/meal-swap";
+import { trackMealChanged } from "@/lib/analytics/events";
 import { refreshNativeReminders } from "@/lib/native/reminders";
 import { useToast } from "@/components/ui/use-toast";
 import { MealThumbnail } from "@/components/ui/MealThumbnail";
@@ -138,6 +139,7 @@ export function RecipeSlotCard({
  });
  return;
  }
+ trackMealChanged("remove");
  refreshNativeReminders();
  router.refresh();
  } catch (err) {
@@ -172,6 +174,7 @@ export function RecipeSlotCard({
  toast({ title:"Couldn't undo", description: res.error, variant:"destructive" });
  return;
  }
+ trackMealChanged("undo");
  refreshNativeReminders();
  router.refresh();
  } catch (err) {
@@ -201,6 +204,7 @@ export function RecipeSlotCard({
  });
  return;
  }
+ trackMealChanged(dontSuggest ?"dont_suggest" :"swap");
  if (result.replacement) seenRef.current.add(result.replacement.recipeId);
  refreshNativeReminders();
  router.refresh();

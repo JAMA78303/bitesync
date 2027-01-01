@@ -77,6 +77,14 @@ export function formatWeekLabel(monday: Date): string {
   return `${formatDayMonthOrdinal(monday)} – ${formatDayMonthOrdinal(sunday)}, ${sunday.getFullYear()}`;
 }
 
+/** Where a week sits against today's, as recorded with week_viewed and grocery_viewed. */
+export function weekRelation(weekStartISO: string, now: Date = new Date()): "past" | "this" | "next" | "later" {
+  const thisMonday = getMonday(now);
+  if (weekStartISO < toLocalISO(thisMonday)) return "past";
+  if (weekStartISO === toLocalISO(thisMonday)) return "this";
+  return weekStartISO === toLocalISO(addDays(thisMonday, 7)) ? "next" : "later";
+}
+
 export function isCurrentWeek(monday: Date): boolean {
   return toLocalISO(monday) === toLocalISO(getMonday(new Date()));
 }

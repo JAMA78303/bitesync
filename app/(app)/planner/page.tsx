@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { plannerWeekStart, toLocalISO, addDays, isCurrentWeek } from "@/lib/utils/dates";
+import { plannerWeekStart, toLocalISO, addDays, isCurrentWeek, weekRelation } from "@/lib/utils/dates";
 import { fetchRecipeNutritionMap } from "@/lib/supabase/recipe-nutrition-query";
 import { getOrCreateMealPlan, getMealPlanForWeek, getMealPlanEntries } from "@/lib/supabase/meal-plans";
 import { buildGridFromEntries } from "@/lib/planner/build-grid";
@@ -26,6 +26,7 @@ import { MEAL_TYPES } from "@/types";
 import { AutoPlannedWeekNote } from "@/components/planner/AutoPlannedWeekNote";
 import { FirstWeekReadyNote } from "@/components/planner/FirstWeekReadyNote";
 import { WeeklyHabitCard } from "@/components/habit/WeeklyHabitCard";
+import { TrackView } from "@/components/analytics/TrackView";
 import { FirstRunWelcomeAnalytics } from "@/components/onboarding/FirstRunWelcomeAnalytics";
 
 type Props = { searchParams: Promise<{ week?: string; welcome?: string; rest?: string; kept?: string }> };
@@ -185,6 +186,11 @@ export default async function PlannerPage({ searchParams }: Props) {
 
  return (
  <div className={ds.mobilePage}>
+ <TrackView
+ name="week_viewed"
+ view={mealPlanId ?? weekStartISO}
+ props={{ where: "planner", week: weekRelation(weekStartISO), planned: filledDays.length > 0 }}
+ />
  <div className={ds.gradientHeader}>
  <span className={ds.kicker}>YOUR WEEK IN SYNC</span>
  <h1 className={`mb-1.5 ${ds.pageTitle}`}>Weekly Plan</h1>

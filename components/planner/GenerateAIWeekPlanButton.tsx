@@ -10,6 +10,7 @@ import {
   generateHeuristicWeekPlan,
   type GoalContext,
 } from "@/app/(app)/planner/ai-actions";
+import { trackWeekGenerated } from "@/lib/analytics/events";
 import { refreshNativeReminders } from "@/lib/native/reminders";
 import type { Plan } from "@/lib/billing/access";
 
@@ -56,6 +57,7 @@ export function GenerateAIWeekPlanButton({ plan, mealPlanId, goals }: Props) {
           toast({ title: "Week plan failed", description: result.error, variant: "destructive" });
           return;
         }
+        trackWeekGenerated("planSource" in result && result.planSource === "claude" ? "ai" : "heuristic", "planner");
         const src =
           "planSource" in result && result.planSource === "claude" ? "Claude" : "Standard planner";
         const note = "notes" in result && result.notes ? ` ${result.notes}` : "";

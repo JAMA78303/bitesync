@@ -1,6 +1,7 @@
 "use client";
 
 import type { AppEventName, AppEventProps } from "@/lib/analytics/appEvents";
+import { firstViewToday } from "@/lib/analytics/oncePerDay";
 
 /**
  * Product events, stored in our own app_events table through /api/events and
@@ -26,6 +27,46 @@ export function sendAppEvent(name: AppEventName, props: AppEventProps = {}): voi
   } catch {
     // Old browsers without keepalive, or a blocked request: drop the event.
   }
+}
+
+/** localStorage, or null where the browser blocks it (reading it can throw). */
+function localStore(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * For "seen" events: sent the first time a day that `view` (a plan, a recipe)
+ * is opened on this device. Only the name and props leave the device.
+ */
+export function sendViewOncePerDay(name: AppEventName, view: string, props: AppEventProps = {}): void {
+  if (typeof window === "undefined") return;
+  const key = [name, view, ...Object.values(props)].join(":");
+  if (firstViewToday(key, new Date(), localStore())) sendAppEvent(name, props);
+}
+
+export type MealChange = "swap" | "dont_suggest" | "undo" | "remove" | "add_recipe" | "quick_add" | "clear_week";
+
+/** A planned meal changed on the planner. Re-planning a whole week is week_generated. */
+export function trackMealChanged(kind: MealChange) {
+  sendAppEvent("meal_changed", { kind });
+}
+
+/** Today: a meal ticked as eaten, skipped, put back to planned, or replaced by something else. */
+export function trackMealStatusSet(status: "eaten" | "skipped" | "planned" | "replaced") {
+  sendAppEvent("meal_status_set", { status });
+}
+
+/** The first item ticked on a list each day: someone is shopping from it. */
+export function trackGroceryTicked(list: string) {
+  sendViewOncePerDay("grocery_ticked", list);
+}
+
+export function trackGroceryShared(method: "sheet" | "copy") {
+  sendAppEvent("grocery_shared", { method });
 }
 
 /**
@@ -74,8 +115,8 @@ export function trackFirstRunCompleted(picks: number) {
   sendAppEvent("first_run_completed", { picks });
 }
 
-export function trackWeekGenerated(source: "ai" | "heuristic" | "manual") {
-  sendAppEvent("week_generated", { source });
+export function trackWeekGenerated(source: "ai" | "heuristic", where: "setup" | "planner") {
+  sendAppEvent("week_generated", { source, where });
 }
 
 export function trackFirstRunSkipped(step: number) {

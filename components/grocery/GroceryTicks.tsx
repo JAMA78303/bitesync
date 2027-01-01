@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { trackGroceryTicked } from "@/lib/analytics/events";
 import { toggleGroceryItem } from "@/lib/supabase/grocery-actions";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -30,7 +31,16 @@ const tapsSinceOpen = new Map<string, boolean>();
  * count and progress bar, the basket count, "All done", and the share text and
  * offline copy.
  */
-export function GroceryTicksProvider({ items, children }: { items: TickableItem[]; children: ReactNode }) {
+export function GroceryTicksProvider({
+  items,
+  listId,
+  children,
+}: {
+  items: TickableItem[];
+  /** The week's plan, to record that its list is being shopped from. Not set on the landing page's example. */
+  listId?: string;
+  children: ReactNode;
+}) {
   // They win over `items`, the server's copy as of when the page was rendered.
   const [taps, setTaps] = useState<Record<string, boolean>>(() => Object.fromEntries(tapsSinceOpen));
   // A fresh copy from the server (after adding or deleting an item) drops the
@@ -67,6 +77,7 @@ export function GroceryTicksProvider({ items, children }: { items: TickableItem[
   function toggle(id: string) {
     const value = !isChecked(id);
     setTap(id, value);
+    if (value && listId) trackGroceryTicked(listId);
 
     // A quick double tap saves once. Not in a transition: an async transition
     // would hold back every other update on the page until it settles.
