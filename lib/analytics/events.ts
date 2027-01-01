@@ -38,6 +38,16 @@ export function trackHomeCtaClicked(cta: string, source: string) {
   sendAppEvent("home_cta_clicked", { cta, source });
 }
 
+/** A button in an article: the box near the top, or the one at the end. */
+export function trackArticleCtaClicked(props: {
+  cta: "signup" | "app_store";
+  place: "box" | "end";
+  article: string;
+  source: string;
+}) {
+  sendAppEvent("article_cta_clicked", props);
+}
+
 export function trackSignupViewed(state: "form" | "error", source: string) {
   sendAppEvent("signup_viewed", { state, source });
 }

@@ -35,9 +35,10 @@ const nextConfig: NextConfig = {
 // comparison table renders as literal text with pipes in it — and comparison
 // tables are the point of comparison posts. Named as a string rather than an
 // import because Turbopack serialises this config and cannot pass a function.
+// remark-app-box (ours) is a path for the same reason.
 const withMDX = createMDX({
   options: {
-    remarkPlugins: ["remark-gfm"],
+    remarkPlugins: ["remark-gfm", path.join(__dirname, "lib/mdx/remark-app-box.mjs")],
   },
 });
 
