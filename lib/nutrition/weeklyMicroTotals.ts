@@ -138,3 +138,18 @@ export function aggregateWeeklyMicrosFromPlan(
       : null,
   };
 }
+
+/**
+ * Totals for the days with meals, as they would be over a whole week.
+ *
+ * The weekly check divides by 7, so a plan that starts on a Tuesday, or has
+ * only Saturday and Sunday in it, read as low in everything. Scaled up first,
+ * the average is per day with meals, like the protein average on Today. A full
+ * week is unchanged.
+ */
+export function asFullWeek<T extends MicroEntry>(totals: T, daysWithMeals: number): T {
+  if (daysWithMeals <= 0 || daysWithMeals >= 7) return totals;
+  return Object.fromEntries(
+    Object.entries(totals).map(([key, value]) => [key, typeof value === "number" ? (value * 7) / daysWithMeals : value]),
+  ) as T;
+}

@@ -22,6 +22,18 @@ export function plannerWeekStart(week?: string | null, now: Date = new Date()): 
   return monday;
 }
 
+/**
+ * The days of a week that haven't passed yet, Monday 0 to Sunday 6, today
+ * included. All seven for a week still to come, and for one already over:
+ * someone planning that is filling in the past on purpose.
+ */
+export function daysLeftInWeek(weekStartISO: string, today: Date): number[] {
+  const all = [0, 1, 2, 3, 4, 5, 6];
+  if (weekStartISO !== toLocalISO(getMonday(today))) return all;
+  const weekday = (today.getDay() + 6) % 7;
+  return all.slice(weekday);
+}
+
 export function toLocalISO(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");

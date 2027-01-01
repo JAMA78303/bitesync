@@ -12,6 +12,8 @@ type Props = {
   restOfWeekPlanned: boolean;
   /** They skipped setup before and already had this week, so its meals were left alone. */
   weekKept: boolean;
+  /** First day with meals, when days of this week had already gone. Null for a whole week. */
+  startsOn: string | null;
   calorieTarget: number | null;
   proteinTarget: number | null;
 };
@@ -23,6 +25,7 @@ export function FirstWeekReadyNote({
   isNextWeek,
   restOfWeekPlanned,
   weekKept,
+  startsOn,
   calorieTarget,
   proteinTarget,
 }: Props) {
@@ -46,6 +49,7 @@ export function FirstWeekReadyNote({
             {weekKept
               ? "We kept the meals you already had. To fit them to your targets, generate the week again."
               : `${sizedTo} Don’t fancy a meal? Swap it.`}
+            {startsOn && !weekKept ? ` It starts on ${startsOn}.` : ""}
             {isNextWeek && restOfWeekPlanned ? " The days left in this week are planned too." : ""}
           </p>
         </div>

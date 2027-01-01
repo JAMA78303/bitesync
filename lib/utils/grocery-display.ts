@@ -14,6 +14,12 @@ export function formatGrocerySubtitle(monday: Date, scopeDays: number[] | null |
     return `${name} only · ${weekRange}`;
   }
 
+  // "Tue to Sun" rather than six names, which ran over two lines on a phone.
+  const inARow = sorted.every((day, i) => i === 0 || day === sorted[i - 1] + 1);
+  if (inARow && sorted.length >= 3) {
+    return `${DAY_LABELS[sorted[0]]} to ${DAY_LABELS[sorted.at(-1)!]} · ${weekRange}`;
+  }
+
   const labels = sorted.map((d) => DAY_LABELS[d] ?? `Day ${d}`).join(", ");
   return `${labels} · ${weekRange}`;
 }

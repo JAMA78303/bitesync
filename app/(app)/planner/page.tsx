@@ -22,7 +22,7 @@ import { ds } from "@/lib/ui/classes";
 import { formatClock } from "@/lib/fasting/isoDate";
 import { getFastingSettings } from "@/lib/fasting/server";
 import { fastingDayCalorieTarget, fastingDayIndexes, timesForDay } from "@/lib/fasting/settings";
-import { MEAL_TYPES } from "@/types";
+import { DAY_NAMES, MEAL_TYPES } from "@/types";
 import { AutoPlannedWeekNote } from "@/components/planner/AutoPlannedWeekNote";
 import { FirstWeekReadyNote } from "@/components/planner/FirstWeekReadyNote";
 import { WeeklyHabitCard } from "@/components/habit/WeeklyHabitCard";
@@ -222,6 +222,7 @@ export default async function PlannerPage({ searchParams }: Props) {
  isNextWeek={!currentWeek}
  restOfWeekPlanned={params.rest === "1"}
  weekKept={params.kept === "1"}
+ startsOn={currentWeek && filledDays[0] > 0 ? DAY_NAMES[filledDays[0]] : null}
  calorieTarget={dailyCalorieTarget}
  proteinTarget={dailyProteinTarget}
  />
