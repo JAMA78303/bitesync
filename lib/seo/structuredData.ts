@@ -20,6 +20,7 @@ import {
 
 import { TRIAL_DAYS } from "@/lib/billing/access";
 import { FOUNDER } from "@/lib/founder";
+import { ingredientLine, pageDescription, RECIPES_PATH, RECIPES_PUBLISHED, type PublicRecipe } from "@/content/recipes";
 
 const BASE = "https://bitesync.io";
 const ORG_ID = `${BASE}/#organization`;
@@ -179,5 +180,47 @@ export function faqPageSchema(items: readonly { q: string; a: string }[]) {
       name: item.q,
       acceptedAnswer: { "@type": "Answer", text: item.a },
     })),
+  };
+}
+
+/**
+ * A recipe page. No image: we have no photo of these exact dishes, and a stock
+ * photo of something similar would be a false claim. Google needs one for its
+ * picture results, so add `image` when there are real photos.
+ */
+export function recipeSchema(r: PublicRecipe) {
+  const url = `${BASE}${RECIPES_PATH}/${r.slug}`;
+  const n = r.nutrition;
+  const diets = [...(r.vegan ? ["VeganDiet"] : []), ...(r.vegetarian ? ["VegetarianDiet"] : [])];
+  return {
+    "@context": "https://schema.org",
+    "@type": "Recipe",
+    name: r.title,
+    description: pageDescription(r),
+    url,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url, reviewedBy: founderPersonSchema() },
+    inLanguage: "en-GB",
+    datePublished: RECIPES_PUBLISHED,
+    author: ORG_REF,
+    recipeCategory: r.meal,
+    keywords: "high protein",
+    recipeYield: "1 portion",
+    prepTime: `PT${r.prepMinutes}M`,
+    cookTime: `PT${r.cookMinutes}M`,
+    totalTime: `PT${r.prepMinutes + r.cookMinutes}M`,
+    recipeIngredient: r.ingredients.map(ingredientLine),
+    recipeInstructions: r.steps.map((text) => ({ "@type": "HowToStep", text })),
+    ...(diets.length ? { suitableForDiet: diets.map((d) => `https://schema.org/${d}`) } : {}),
+    nutrition: {
+      "@type": "NutritionInformation",
+      servingSize: "1 portion",
+      calories: `${n.kcal} kcal`,
+      proteinContent: `${n.protein} g`,
+      carbohydrateContent: `${n.carbs} g`,
+      fatContent: `${n.fat} g`,
+      saturatedFatContent: `${n.saturatedFat} g`,
+      fiberContent: `${n.fibre} g`,
+      sodiumContent: `${Math.round(n.salt * 400)} mg`,
+    },
   };
 }

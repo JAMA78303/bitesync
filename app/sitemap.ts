@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { loadAllPosts } from "@/content/blog/posts";
+import { RECIPES, RECIPES_PATH, RECIPES_PUBLISHED } from "@/content/recipes";
 
 const BASE = "https://bitesync.io";
 
@@ -45,6 +46,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     pages.push({
       url: `${BASE}/blog/${post.slug}`,
       lastModified: new Date(post.dateModified),
+      changeFrequency: "monthly",
+      priority: 0.6,
+    });
+  }
+
+  pages.push({ url: `${BASE}${RECIPES_PATH}`, lastModified: day(RECIPES_PUBLISHED), changeFrequency: "monthly", priority: 0.7 });
+  for (const r of RECIPES) {
+    pages.push({
+      url: `${BASE}${RECIPES_PATH}/${r.slug}`,
+      lastModified: day(RECIPES_PUBLISHED),
       changeFrequency: "monthly",
       priority: 0.6,
     });

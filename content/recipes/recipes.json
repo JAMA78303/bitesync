@@ -1,0 +1,1591 @@
+[
+  {
+    "slug": "greek-yogurt-berry-oat-bowl",
+    "title": "High-protein Greek yogurt, berry and oat bowl",
+    "articleName": "Greek yogurt, berry and oat bowl",
+    "article": "high-protein-meal-plan",
+    "meal": "Breakfast",
+    "vegetarian": true,
+    "vegan": false,
+    "prepMinutes": 5,
+    "cookMinutes": 0,
+    "intro": "A no-cook breakfast you put together the night before. Most of the protein comes from fat-free Greek yogurt, so there's no need for protein powder.",
+    "ingredients": [
+      {
+        "qty": 250,
+        "unit": "g",
+        "name": "fat-free Greek yogurt"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "porridge oats"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "blueberries (frozen is fine)"
+      },
+      {
+        "qty": 25,
+        "unit": "g",
+        "name": "almonds, roughly chopped"
+      },
+      {
+        "qty": 2,
+        "unit": "tsp",
+        "name": "honey"
+      }
+    ],
+    "steps": [
+      "Stir the oats into the yogurt the night before so they soften.",
+      "In the morning, top with the blueberries, almonds and honey."
+    ],
+    "keep": "Make it up to a day ahead and add the almonds in the morning so they stay crunchy.",
+    "tip": "Labels saying “Greek-style” often mean about half the protein, so check for around 10 g per 100 g.",
+    "contains": [
+      "milk",
+      "gluten (oats)",
+      "tree nuts (almonds)"
+    ],
+    "nutrition": {
+      "kcal": 537,
+      "protein": 37,
+      "carbs": 62,
+      "fat": 17,
+      "saturatedFat": 1.6,
+      "fibre": 8,
+      "salt": 0.3,
+      "iron": 3.6,
+      "calcium": 501
+    }
+  },
+  {
+    "slug": "protein-porridge-banana",
+    "title": "Protein porridge with banana and Greek yogurt",
+    "articleName": "Protein porridge with banana",
+    "article": "high-protein-meal-plan",
+    "meal": "Breakfast",
+    "vegetarian": true,
+    "vegan": false,
+    "prepMinutes": 2,
+    "cookMinutes": 6,
+    "intro": "Porridge on its own is mostly carbohydrate. Stirring Greek yogurt in at the end takes this bowl to 33 g of protein, with no powder.",
+    "ingredients": [
+      {
+        "qty": 70,
+        "unit": "g",
+        "name": "porridge oats"
+      },
+      {
+        "qty": 250,
+        "unit": "ml",
+        "name": "semi-skimmed milk"
+      },
+      {
+        "qty": 150,
+        "unit": "g",
+        "name": "fat-free Greek yogurt"
+      },
+      {
+        "qty": 1,
+        "unit": "",
+        "name": "banana, sliced",
+        "plural": "bananas, sliced"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "ground cinnamon"
+      }
+    ],
+    "steps": [
+      "Simmer the oats in the milk for 4–5 minutes, stirring.",
+      "Take the pan off the heat, stir in the yogurt so it doesn't split, and top with the banana and cinnamon."
+    ],
+    "keep": "Best eaten straight away.",
+    "tip": "Swap the banana for 80 g of berries for fewer calories.",
+    "contains": [
+      "milk",
+      "gluten (oats)"
+    ],
+    "nutrition": {
+      "kcal": 564,
+      "protein": 33,
+      "carbs": 90,
+      "fat": 10,
+      "saturatedFat": 3.6,
+      "fibre": 8,
+      "salt": 0.4,
+      "iron": 3.3,
+      "calcium": 602
+    }
+  },
+  {
+    "slug": "chicken-rice-edamame-bowl",
+    "title": "Chicken, brown rice and edamame bowl",
+    "articleName": "Chicken, brown rice and edamame bowl",
+    "article": "high-protein-meal-plan",
+    "meal": "Lunch",
+    "vegetarian": false,
+    "vegan": false,
+    "prepMinutes": 10,
+    "cookMinutes": 30,
+    "intro": "A filling bowl with protein from both chicken and edamame, plus 12 g of fibre from the rice, beans and vegetables.",
+    "ingredients": [
+      {
+        "qty": 130,
+        "unit": "g",
+        "name": "skinless chicken breast (raw weight)"
+      },
+      {
+        "qty": 75,
+        "unit": "g",
+        "name": "brown rice (dry weight)"
+      },
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "frozen edamame (shelled soya beans)"
+      },
+      {
+        "qty": 0.5,
+        "unit": "",
+        "name": "avocado, sliced",
+        "plural": "avocados, sliced"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "red pepper, sliced"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "carrot, grated"
+      },
+      {
+        "qty": 20,
+        "unit": "g",
+        "name": "spring onions, sliced"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "soy sauce"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "lime juice"
+      }
+    ],
+    "steps": [
+      "Cook the rice, adding the edamame for the last 4 minutes.",
+      "Brush the chicken with the oil and grill or pan-fry it for 6–8 minutes a side, until cooked through with no pink meat, then slice it.",
+      "Pile everything into a bowl and dress with the soy sauce and lime juice."
+    ],
+    "keep": "Chill cooked rice within an hour, eat it within 24 hours, and reheat it once until steaming hot.",
+    "tip": "Use reduced-salt soy sauce: ordinary soy sauce is where most of the salt comes from.",
+    "contains": [
+      "soya",
+      "gluten (soy sauce)"
+    ],
+    "nutrition": {
+      "kcal": 740,
+      "protein": 48,
+      "carbs": 73,
+      "fat": 30,
+      "saturatedFat": 6.2,
+      "fibre": 12,
+      "salt": 2.3,
+      "iron": 4.6,
+      "calcium": 119
+    }
+  },
+  {
+    "slug": "tuna-white-bean-salad",
+    "title": "Tuna, white bean and tomato salad with pitta",
+    "articleName": "Tuna, cannellini bean and tomato salad with pitta",
+    "article": "high-protein-meal-plan",
+    "meal": "Lunch",
+    "vegetarian": false,
+    "vegan": false,
+    "prepMinutes": 10,
+    "cookMinutes": 0,
+    "intro": "A store-cupboard lunch with no cooking. The beans add fibre and iron that tuna alone doesn't have.",
+    "ingredients": [
+      {
+        "qty": 1,
+        "unit": "",
+        "name": "tin of tuna in spring water (110 g drained)",
+        "plural": "tins of tuna in spring water (110 g drained each)"
+      },
+      {
+        "qty": 120,
+        "unit": "g",
+        "name": "tinned cannellini beans, drained"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "cherry tomatoes, halved"
+      },
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "cucumber, chopped"
+      },
+      {
+        "qty": 30,
+        "unit": "g",
+        "name": "red onion, finely sliced"
+      },
+      {
+        "qty": 30,
+        "unit": "g",
+        "name": "baby spinach"
+      },
+      {
+        "qty": 3,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "lemon juice"
+      },
+      {
+        "qty": 1,
+        "unit": "",
+        "name": "wholemeal pitta",
+        "plural": "wholemeal pittas"
+      }
+    ],
+    "steps": [
+      "Whisk the oil and lemon juice together.",
+      "Toss with everything except the pitta, and serve the pitta warm on the side."
+    ],
+    "keep": "Keeps in the fridge for a day. Add the spinach when you eat it.",
+    "tip": "Chickpeas or butter beans work in place of cannellini beans.",
+    "contains": [
+      "fish",
+      "gluten"
+    ],
+    "nutrition": {
+      "kcal": 554,
+      "protein": 45,
+      "carbs": 51,
+      "fat": 18,
+      "saturatedFat": 2.7,
+      "fibre": 16,
+      "salt": 1.2,
+      "iron": 6.7,
+      "calcium": 221
+    }
+  },
+  {
+    "slug": "turkey-bean-chilli",
+    "title": "High-protein turkey and bean chilli",
+    "articleName": "Turkey and bean chilli with brown rice",
+    "article": "high-protein-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": false,
+    "vegan": false,
+    "prepMinutes": 10,
+    "cookMinutes": 35,
+    "intro": "The highest-protein recipe here, at 57 g a portion, and a good one to cook in bulk.",
+    "ingredients": [
+      {
+        "qty": 150,
+        "unit": "g",
+        "name": "turkey breast mince (about 2% fat)"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "tinned kidney beans, drained"
+      },
+      {
+        "qty": 150,
+        "unit": "g",
+        "name": "tinned tomatoes"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "onion, chopped"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "red pepper, chopped"
+      },
+      {
+        "qty": 1,
+        "unit": "",
+        "name": "garlic clove, crushed",
+        "plural": "garlic cloves, crushed"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "smoked paprika"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "ground cumin"
+      },
+      {
+        "qty": 2,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 75,
+        "unit": "g",
+        "name": "brown rice (dry weight)"
+      },
+      {
+        "qty": 30,
+        "unit": "g",
+        "name": "fat-free Greek yogurt, to serve"
+      }
+    ],
+    "steps": [
+      "Soften the onion, pepper and garlic in the oil.",
+      "Add the mince and brown it, breaking it up, then stir in the spices.",
+      "Add the tomatoes and beans and simmer for 20 minutes.",
+      "Serve with the rice and a spoonful of yogurt."
+    ],
+    "keep": "The chilli keeps in the fridge for up to 2 days, or freeze it in portions. Cook the rice fresh: chill cooked rice within an hour, eat it within 24 hours, and reheat it once until steaming hot.",
+    "tip": "Lean beef mince works too, and adds more iron.",
+    "contains": [
+      "milk (yogurt)"
+    ],
+    "nutrition": {
+      "kcal": 671,
+      "protein": 57,
+      "carbs": 87,
+      "fat": 14,
+      "saturatedFat": 2.3,
+      "fibre": 14,
+      "salt": 0.3,
+      "iron": 6.9,
+      "calcium": 158
+    }
+  },
+  {
+    "slug": "beef-broccoli-noodles",
+    "title": "Beef and broccoli noodle stir-fry",
+    "articleName": "Beef and broccoli noodle stir-fry",
+    "article": "high-protein-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": false,
+    "vegan": false,
+    "prepMinutes": 10,
+    "cookMinutes": 12,
+    "intro": "On the table in about 20 minutes, and a good source of iron too, with 6 mg a portion.",
+    "ingredients": [
+      {
+        "qty": 140,
+        "unit": "g",
+        "name": "lean sirloin steak, fat trimmed, thinly sliced"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "dried egg noodles"
+      },
+      {
+        "qty": 120,
+        "unit": "g",
+        "name": "broccoli, in small florets"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "red pepper, sliced"
+      },
+      {
+        "qty": 20,
+        "unit": "g",
+        "name": "spring onions, sliced"
+      },
+      {
+        "qty": 1,
+        "unit": "",
+        "name": "garlic clove, crushed",
+        "plural": "garlic cloves, crushed"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "grated fresh ginger"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "soy sauce"
+      },
+      {
+        "qty": 2,
+        "unit": "tsp",
+        "name": "olive oil"
+      }
+    ],
+    "steps": [
+      "Cook the noodles.",
+      "Stir-fry the beef in half the oil over a high heat for 2 minutes and set it aside.",
+      "Stir-fry the vegetables, garlic and ginger in the rest of the oil for 3–4 minutes, then return the beef, add the noodles and soy sauce, and toss until hot."
+    ],
+    "keep": "Best eaten straight away.",
+    "tip": "Use reduced-salt soy sauce, or half the amount with extra ginger and garlic.",
+    "contains": [
+      "gluten",
+      "egg (noodles)",
+      "soya"
+    ],
+    "nutrition": {
+      "kcal": 615,
+      "protein": 49,
+      "carbs": 69,
+      "fat": 18,
+      "saturatedFat": 4.4,
+      "fibre": 9,
+      "salt": 3.8,
+      "iron": 6.3,
+      "calcium": 125
+    }
+  },
+  {
+    "slug": "chicken-chickpea-spinach-curry",
+    "title": "High-protein chicken, chickpea and spinach curry",
+    "articleName": "Chicken, chickpea and spinach curry with basmati rice",
+    "article": "high-protein-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": false,
+    "vegan": false,
+    "prepMinutes": 10,
+    "cookMinutes": 25,
+    "intro": "Yogurt instead of cream or coconut milk keeps the saturated fat under 2 g, and chickpeas stretch the chicken.",
+    "ingredients": [
+      {
+        "qty": 150,
+        "unit": "g",
+        "name": "skinless chicken breast (raw weight), diced"
+      },
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "tinned chickpeas, drained"
+      },
+      {
+        "qty": 120,
+        "unit": "g",
+        "name": "tinned tomatoes"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "baby spinach"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "onion, chopped"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "Indian curry paste, such as tikka or balti"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "fat-free Greek yogurt"
+      },
+      {
+        "qty": 75,
+        "unit": "g",
+        "name": "basmati rice (dry weight)"
+      }
+    ],
+    "steps": [
+      "Soften the onion in the oil, stir in the curry paste for a minute, then add the chicken and brown it.",
+      "Add the tomatoes and chickpeas and simmer for 15 minutes, until the chicken is cooked through.",
+      "Stir in the spinach until it wilts.",
+      "Take the pan off the heat before stirring in the yogurt.",
+      "Serve with the rice."
+    ],
+    "keep": "The curry keeps in the fridge for up to 2 days, or freeze it in portions. Cook the rice fresh: chill cooked rice within an hour, eat it within 24 hours, and reheat it once until steaming hot.",
+    "tip": "Leave out the chicken and double the chickpeas for a vegetarian version, though it will have less protein.",
+    "contains": [
+      "milk",
+      "check the curry paste for mustard and other allergens"
+    ],
+    "nutrition": {
+      "kcal": 658,
+      "protein": 56,
+      "carbs": 85,
+      "fat": 13,
+      "saturatedFat": 1.6,
+      "fibre": 9,
+      "salt": 0.9,
+      "iron": 6.8,
+      "calcium": 232
+    }
+  },
+  {
+    "slug": "salmon-potato-green-bean-traybake",
+    "title": "Salmon, new potato and green bean traybake",
+    "articleName": "Salmon, new potato and green bean traybake",
+    "article": "high-protein-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": false,
+    "vegan": false,
+    "prepMinutes": 5,
+    "cookMinutes": 35,
+    "intro": "One tray, five minutes of preparation, and one of the two portions of fish a week the NHS suggests. Salmon is an oily fish.",
+    "ingredients": [
+      {
+        "qty": 130,
+        "unit": "g",
+        "name": "salmon fillet"
+      },
+      {
+        "qty": 300,
+        "unit": "g",
+        "name": "new potatoes, halved"
+      },
+      {
+        "qty": 100,
+        "unit": "g",
+        "name": "green beans"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "cherry tomatoes"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "lemon juice"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "fat-free Greek yogurt"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "chopped dill"
+      }
+    ],
+    "steps": [
+      "Roast the potatoes in the oil at 200°C (180°C fan) for 20 minutes.",
+      "Add the salmon, beans and tomatoes and roast for another 12–15 minutes, until the salmon flakes easily.",
+      "Mix the yogurt with the dill and lemon juice and serve on the side."
+    ],
+    "keep": "Keeps in the fridge for a day.",
+    "tip": "Trout is a good swap, and is also an oily fish.",
+    "contains": [
+      "fish",
+      "milk"
+    ],
+    "nutrition": {
+      "kcal": 600,
+      "protein": 41,
+      "carbs": 53,
+      "fat": 25,
+      "saturatedFat": 4.5,
+      "fibre": 11,
+      "salt": 0.2,
+      "iron": 4.1,
+      "calcium": 238
+    }
+  },
+  {
+    "slug": "garlic-prawn-pea-spaghetti",
+    "title": "Garlic prawn, pea and tomato spaghetti",
+    "articleName": "Garlic prawn, pea and tomato wholewheat spaghetti",
+    "article": "high-protein-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": false,
+    "vegan": false,
+    "prepMinutes": 5,
+    "cookMinutes": 14,
+    "intro": "Wholewheat spaghetti and peas give this quick pasta 17 g of fibre along with 50 g of protein.",
+    "ingredients": [
+      {
+        "qty": 150,
+        "unit": "g",
+        "name": "raw king prawns"
+      },
+      {
+        "qty": 90,
+        "unit": "g",
+        "name": "wholewheat spaghetti (dry weight)"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "frozen peas"
+      },
+      {
+        "qty": 100,
+        "unit": "g",
+        "name": "cherry tomatoes, halved"
+      },
+      {
+        "qty": 2,
+        "unit": "",
+        "name": "garlic clove, sliced",
+        "plural": "garlic cloves, sliced"
+      },
+      {
+        "qty": 2,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 15,
+        "unit": "g",
+        "name": "Parmesan, grated"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "lemon juice"
+      }
+    ],
+    "steps": [
+      "Cook the spaghetti, adding the peas for the last 3 minutes.",
+      "Meanwhile, fry the garlic in the oil for a minute, add the tomatoes for 2 minutes, then the prawns for 3–4 minutes, until they're pink all the way through.",
+      "Toss with the drained pasta, lemon juice and Parmesan."
+    ],
+    "keep": "Best eaten straight away.",
+    "tip": "Frozen raw prawns work well. Defrost them in the fridge first.",
+    "contains": [
+      "crustaceans (prawns)",
+      "gluten",
+      "milk"
+    ],
+    "nutrition": {
+      "kcal": 645,
+      "protein": 50,
+      "carbs": 76,
+      "fat": 18,
+      "saturatedFat": 5.1,
+      "fibre": 17,
+      "salt": 1.1,
+      "iron": 6.1,
+      "calcium": 297
+    }
+  },
+  {
+    "slug": "quark-raspberry-oat-pot",
+    "title": "Quark, raspberry and oat pot",
+    "articleName": "Quark, raspberry and oat pot",
+    "article": "high-protein-vegetarian-meal-plan",
+    "meal": "Breakfast",
+    "vegetarian": true,
+    "vegan": false,
+    "prepMinutes": 5,
+    "cookMinutes": 0,
+    "intro": "Quark is a soft, mild cheese with very little fat. It gives this overnight pot 37 g of protein for under 400 kcal.",
+    "ingredients": [
+      {
+        "qty": 200,
+        "unit": "g",
+        "name": "quark"
+      },
+      {
+        "qty": 40,
+        "unit": "g",
+        "name": "porridge oats"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "raspberries (frozen is fine)"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "pumpkin seeds"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "honey"
+      }
+    ],
+    "steps": [
+      "Stir the oats into the quark the night before so they soften.",
+      "In the morning, top with the raspberries, seeds and honey."
+    ],
+    "keep": "Make it up to a day ahead.",
+    "tip": "Can't find quark? Fat-free Greek yogurt is the closest swap, with a little less protein.",
+    "contains": [
+      "milk",
+      "gluten (oats)"
+    ],
+    "nutrition": {
+      "kcal": 397,
+      "protein": 37,
+      "carbs": 47,
+      "fat": 8,
+      "saturatedFat": 1.3,
+      "fibre": 7,
+      "salt": 0.2,
+      "iron": 2.8,
+      "calcium": 277
+    }
+  },
+  {
+    "slug": "eggs-cottage-cheese-toast",
+    "title": "Eggs and cottage cheese on toast with spinach",
+    "articleName": "Eggs and cottage cheese on toast with spinach",
+    "article": "high-protein-vegetarian-meal-plan",
+    "meal": "Breakfast",
+    "vegetarian": true,
+    "vegan": false,
+    "prepMinutes": 5,
+    "cookMinutes": 8,
+    "intro": "Two eggs on toast have about 22 g of protein. Cottage cheese in place of butter takes it to 35 g.",
+    "ingredients": [
+      {
+        "qty": 2,
+        "unit": "",
+        "name": "egg",
+        "plural": "eggs"
+      },
+      {
+        "qty": 2,
+        "unit": "",
+        "name": "slice of wholemeal bread",
+        "plural": "slices of wholemeal bread"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "baby spinach"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 120,
+        "unit": "g",
+        "name": "cottage cheese"
+      }
+    ],
+    "steps": [
+      "Wilt the spinach in the oil, then scramble or poach the eggs.",
+      "Spread the toast with cottage cheese and pile the spinach and eggs on top."
+    ],
+    "keep": "Best eaten straight away.",
+    "tip": "Add tomatoes or mushrooms for extra vegetables.",
+    "contains": [
+      "egg",
+      "milk",
+      "gluten"
+    ],
+    "nutrition": {
+      "kcal": 498,
+      "protein": 35,
+      "carbs": 37,
+      "fat": 24,
+      "saturatedFat": 7.8,
+      "fibre": 6,
+      "salt": 2.0,
+      "iron": 4.9,
+      "calcium": 350
+    }
+  },
+  {
+    "slug": "red-lentil-spinach-dal",
+    "title": "High-protein red lentil and spinach dal",
+    "articleName": "Red lentil and spinach dal with brown rice and a quark raita",
+    "article": "high-protein-vegetarian-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": true,
+    "vegan": false,
+    "prepMinutes": 10,
+    "cookMinutes": 30,
+    "intro": "Lentils do most of the work here, with 9 mg of iron a portion. A quark raita adds protein without much fat.",
+    "ingredients": [
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "dried red lentils"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "onion"
+      },
+      {
+        "qty": 100,
+        "unit": "g",
+        "name": "tinned tomatoes"
+      },
+      {
+        "qty": 40,
+        "unit": "g",
+        "name": "baby spinach"
+      },
+      {
+        "qty": 1,
+        "unit": "",
+        "name": "garlic clove",
+        "plural": "garlic cloves"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "grated fresh ginger"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "ground cumin"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "garam masala"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "brown rice (dry weight)"
+      },
+      {
+        "qty": 100,
+        "unit": "g",
+        "name": "quark"
+      },
+      {
+        "qty": 40,
+        "unit": "g",
+        "name": "cucumber"
+      }
+    ],
+    "steps": [
+      "Soften the onion, garlic and ginger in the oil, then add the spices for a minute.",
+      "Add the rinsed lentils, tomatoes and about 250 ml of water per portion.",
+      "Simmer for 20–25 minutes until thick, then stir in the spinach.",
+      "For the raita, mix the quark with grated cucumber.",
+      "Serve with the rice."
+    ],
+    "keep": "The dal keeps in the fridge for up to 2 days, or freeze it in portions. Cook the rice fresh: chill cooked rice within an hour, eat it within 24 hours, and reheat it once until steaming hot.",
+    "tip": "For a vegan version, swap the quark for plain soya yogurt. It will have less protein.",
+    "contains": [
+      "milk"
+    ],
+    "nutrition": {
+      "kcal": 546,
+      "protein": 39,
+      "carbs": 85,
+      "fat": 8,
+      "saturatedFat": 0.9,
+      "fibre": 15,
+      "salt": 0.2,
+      "iron": 9.4,
+      "calcium": 283
+    }
+  },
+  {
+    "slug": "chickpea-edamame-quinoa-salad",
+    "title": "Chickpea, edamame and feta quinoa salad",
+    "articleName": "Chickpea, edamame and feta quinoa salad",
+    "article": "high-protein-vegetarian-meal-plan",
+    "meal": "Lunch",
+    "vegetarian": true,
+    "vegan": false,
+    "prepMinutes": 10,
+    "cookMinutes": 20,
+    "intro": "Three plant proteins in one bowl, with 19 g of fibre. It travels well, so it suits a packed lunch.",
+    "ingredients": [
+      {
+        "qty": 120,
+        "unit": "g",
+        "name": "tinned chickpeas, drained"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "frozen edamame (shelled soya beans)"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "quinoa (dry weight)"
+      },
+      {
+        "qty": 30,
+        "unit": "g",
+        "name": "feta"
+      },
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "cucumber"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "cherry tomatoes"
+      },
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "red pepper"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "lemon juice"
+      }
+    ],
+    "steps": [
+      "Cook the quinoa, adding the edamame for the last 3 minutes, then drain and cool.",
+      "Toss with the chickpeas, chopped vegetables, oil and lemon juice, and crumble the feta over."
+    ],
+    "keep": "Keeps in the fridge for up to 2 days.",
+    "tip": "Leave out the feta and it's vegan, with about 5 g less protein.",
+    "contains": [
+      "soya",
+      "milk"
+    ],
+    "nutrition": {
+      "kcal": 579,
+      "protein": 33,
+      "carbs": 62,
+      "fat": 24,
+      "saturatedFat": 6.1,
+      "fibre": 19,
+      "salt": 0.9,
+      "iron": 9.1,
+      "calcium": 301
+    }
+  },
+  {
+    "slug": "quorn-bean-chilli",
+    "title": "High-protein Quorn and bean chilli",
+    "articleName": "Quorn and bean chilli with brown rice",
+    "article": "high-protein-vegetarian-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": true,
+    "vegan": false,
+    "prepMinutes": 10,
+    "cookMinutes": 30,
+    "intro": "A meat-free chilli with 35 g of protein and 22 g of fibre, more than any other recipe here.",
+    "ingredients": [
+      {
+        "qty": 100,
+        "unit": "g",
+        "name": "Quorn mince"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "tinned kidney beans, drained"
+      },
+      {
+        "qty": 150,
+        "unit": "g",
+        "name": "tinned tomatoes"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "onion"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "red pepper"
+      },
+      {
+        "qty": 1,
+        "unit": "",
+        "name": "garlic clove",
+        "plural": "garlic cloves"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "smoked paprika"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "ground cumin"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "brown rice (dry weight)"
+      },
+      {
+        "qty": 20,
+        "unit": "g",
+        "name": "cheddar"
+      }
+    ],
+    "steps": [
+      "Soften the onion, pepper and garlic in the oil, then stir in the spices.",
+      "Add the Quorn, beans and tomatoes and simmer for 15 minutes.",
+      "Serve over the rice with the cheddar grated on top."
+    ],
+    "keep": "The chilli keeps in the fridge for up to 2 days, or freeze it in portions. Cook the rice fresh: chill cooked rice within an hour, eat it within 24 hours, and reheat it once until steaming hot.",
+    "tip": "If fibre is new to you, start with half the beans and build up over a few weeks.",
+    "contains": [
+      "egg (Quorn mince)",
+      "milk"
+    ],
+    "nutrition": {
+      "kcal": 562,
+      "protein": 35,
+      "carbs": 76,
+      "fat": 16,
+      "saturatedFat": 5.8,
+      "fibre": 22,
+      "salt": 1.2,
+      "iron": 6.9,
+      "calcium": 250
+    }
+  },
+  {
+    "slug": "tofu-edamame-noodles",
+    "title": "High-protein tofu and edamame noodles",
+    "articleName": "Tofu and edamame noodle stir-fry",
+    "article": "high-protein-vegetarian-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": true,
+    "vegan": false,
+    "prepMinutes": 15,
+    "cookMinutes": 12,
+    "intro": "Tofu and edamame are both soya, a plant protein with all the essential amino acids.",
+    "ingredients": [
+      {
+        "qty": 150,
+        "unit": "g",
+        "name": "firm tofu"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "frozen edamame (shelled soya beans)"
+      },
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "dried egg noodles"
+      },
+      {
+        "qty": 100,
+        "unit": "g",
+        "name": "pak choi"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "red pepper"
+      },
+      {
+        "qty": 20,
+        "unit": "g",
+        "name": "spring onions"
+      },
+      {
+        "qty": 1,
+        "unit": "",
+        "name": "garlic clove",
+        "plural": "garlic cloves"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "grated fresh ginger"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "soy sauce"
+      },
+      {
+        "qty": 2,
+        "unit": "tsp",
+        "name": "olive oil"
+      }
+    ],
+    "steps": [
+      "Press the tofu dry, cube it and fry in half the oil until golden, then set aside.",
+      "Stir-fry the vegetables, garlic and ginger in the rest of the oil, then add the cooked noodles, edamame, tofu and soy sauce."
+    ],
+    "keep": "Keeps in the fridge for a day.",
+    "tip": "Use reduced-salt soy sauce, and rice noodles if you don't eat egg.",
+    "contains": [
+      "soya",
+      "gluten",
+      "egg (noodles)"
+    ],
+    "nutrition": {
+      "kcal": 563,
+      "protein": 33,
+      "carbs": 60,
+      "fat": 23,
+      "saturatedFat": 3,
+      "fibre": 11,
+      "salt": 2.9,
+      "iron": 7.7,
+      "calcium": 730
+    }
+  },
+  {
+    "slug": "smoky-tempeh-sweet-potato-traybake",
+    "title": "Smoky tempeh, sweet potato and broccoli traybake",
+    "articleName": "Smoky tempeh, sweet potato and broccoli traybake",
+    "article": "high-protein-vegetarian-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": true,
+    "vegan": true,
+    "prepMinutes": 10,
+    "cookMinutes": 35,
+    "intro": "The only fully vegan recipe here. Tempeh is made from whole fermented soya beans, so it's higher in protein and fibre than tofu.",
+    "ingredients": [
+      {
+        "qty": 120,
+        "unit": "g",
+        "name": "tempeh"
+      },
+      {
+        "qty": 200,
+        "unit": "g",
+        "name": "sweet potato"
+      },
+      {
+        "qty": 150,
+        "unit": "g",
+        "name": "broccoli"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "onion"
+      },
+      {
+        "qty": 2,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "smoked paprika"
+      },
+      {
+        "qty": 30,
+        "unit": "g",
+        "name": "hummus"
+      }
+    ],
+    "steps": [
+      "Toss the cubed sweet potato and onion wedges with the oil and paprika and roast at 200°C (180°C fan) for 15 minutes.",
+      "Add the sliced tempeh and broccoli and roast for 15–20 minutes more.",
+      "Serve with the hummus."
+    ],
+    "keep": "Keeps in the fridge for up to 2 days.",
+    "tip": "Firm tofu works too, with less protein.",
+    "contains": [
+      "soya",
+      "sesame (hummus)"
+    ],
+    "nutrition": {
+      "kcal": 557,
+      "protein": 36,
+      "carbs": 47,
+      "fat": 27,
+      "saturatedFat": 4.3,
+      "fibre": 19,
+      "salt": 1.1,
+      "iron": 8.1,
+      "calcium": 349
+    }
+  },
+  {
+    "slug": "chickpea-shakshuka",
+    "title": "High-protein chickpea shakshuka with feta",
+    "articleName": "Chickpea shakshuka with feta and toast",
+    "article": "high-protein-vegetarian-meal-plan",
+    "meal": "Lunch",
+    "vegetarian": true,
+    "vegan": false,
+    "prepMinutes": 10,
+    "cookMinutes": 25,
+    "intro": "Eggs poached in spiced tomato sauce. Adding chickpeas and feta brings it to 34 g of protein.",
+    "ingredients": [
+      {
+        "qty": 2,
+        "unit": "",
+        "name": "egg",
+        "plural": "eggs"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "tinned chickpeas, drained"
+      },
+      {
+        "qty": 200,
+        "unit": "g",
+        "name": "tinned tomatoes"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "red pepper"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "onion"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "smoked paprika"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "ground cumin"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 30,
+        "unit": "g",
+        "name": "feta"
+      },
+      {
+        "qty": 1,
+        "unit": "",
+        "name": "slice of wholemeal bread",
+        "plural": "slices of wholemeal bread"
+      }
+    ],
+    "steps": [
+      "Soften the onion and pepper in the oil, add the spices, then the tomatoes and chickpeas, and simmer for 10 minutes.",
+      "Make two hollows, crack in the eggs, cover and cook for 6–8 minutes until the whites are set.",
+      "Crumble the feta over and serve with the toast."
+    ],
+    "keep": "The sauce keeps in the fridge for up to 2 days. Reheat it and cook the eggs fresh.",
+    "tip": "Cottage cheese in place of feta cuts the salt and saturated fat.",
+    "contains": [
+      "egg",
+      "milk",
+      "gluten"
+    ],
+    "nutrition": {
+      "kcal": 547,
+      "protein": 34,
+      "carbs": 49,
+      "fat": 26,
+      "saturatedFat": 8.1,
+      "fibre": 15,
+      "salt": 1.6,
+      "iron": 8.5,
+      "calcium": 312
+    }
+  },
+  {
+    "slug": "chicken-black-bean-fajita-bowl",
+    "title": "Chicken and black bean fajita bowl",
+    "articleName": "Chicken and black bean fajita bowl",
+    "article": "1800-calorie-high-protein-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": false,
+    "vegan": false,
+    "prepMinutes": 10,
+    "cookMinutes": 30,
+    "intro": "All the fajita flavour in a bowl, with brown rice and beans for 15 g of fibre and very little salt.",
+    "ingredients": [
+      {
+        "qty": 120,
+        "unit": "g",
+        "name": "skinless chicken breast (raw weight), in strips"
+      },
+      {
+        "qty": 80,
+        "unit": "g",
+        "name": "tinned black beans, drained"
+      },
+      {
+        "qty": 100,
+        "unit": "g",
+        "name": "red pepper, sliced"
+      },
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "onion, sliced"
+      },
+      {
+        "qty": 55,
+        "unit": "g",
+        "name": "brown rice (dry weight)"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "smoked paprika"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "ground cumin"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 40,
+        "unit": "g",
+        "name": "avocado, sliced"
+      },
+      {
+        "qty": 40,
+        "unit": "g",
+        "name": "fat-free Greek yogurt"
+      },
+      {
+        "qty": 1,
+        "unit": "tbsp",
+        "name": "lime juice"
+      }
+    ],
+    "steps": [
+      "Cook the rice.",
+      "Toss the chicken, pepper and onion in the oil and spices and stir-fry over a high heat for 8–10 minutes, until the chicken is cooked through.",
+      "Add the beans to warm through.",
+      "Serve over the rice with the avocado, yogurt and lime juice."
+    ],
+    "keep": "Chill cooked rice within an hour, eat it within 24 hours, and reheat it once until steaming hot.",
+    "tip": "Kidney beans work in place of black beans.",
+    "contains": [
+      "milk (yogurt)"
+    ],
+    "nutrition": {
+      "kcal": 611,
+      "protein": 47,
+      "carbs": 68,
+      "fat": 16,
+      "saturatedFat": 3.3,
+      "fibre": 15,
+      "salt": 0.2,
+      "iron": 5.8,
+      "calcium": 158
+    }
+  },
+  {
+    "slug": "beef-lentil-bolognese",
+    "title": "High-protein beef and lentil bolognese",
+    "articleName": "Beef and lentil bolognese",
+    "article": "1800-calorie-high-protein-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": false,
+    "vegan": false,
+    "prepMinutes": 10,
+    "cookMinutes": 35,
+    "intro": "Lentils replace some of the mince, which means less red meat and 18 g of fibre. It's hard to tell they're there.",
+    "ingredients": [
+      {
+        "qty": 100,
+        "unit": "g",
+        "name": "lean beef mince (5% fat)"
+      },
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "ready-cooked Puy or green lentils"
+      },
+      {
+        "qty": 200,
+        "unit": "g",
+        "name": "tinned tomatoes"
+      },
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "onion, chopped"
+      },
+      {
+        "qty": 50,
+        "unit": "g",
+        "name": "carrot, grated"
+      },
+      {
+        "qty": 1,
+        "unit": "",
+        "name": "garlic clove, crushed",
+        "plural": "garlic cloves, crushed"
+      },
+      {
+        "qty": 15,
+        "unit": "g",
+        "name": "tomato purée"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "olive oil"
+      },
+      {
+        "qty": 70,
+        "unit": "g",
+        "name": "wholewheat spaghetti (dry weight)"
+      },
+      {
+        "qty": 10,
+        "unit": "g",
+        "name": "Parmesan, grated"
+      }
+    ],
+    "steps": [
+      "Soften the onion, carrot and garlic in the oil.",
+      "Add the mince and brown it, breaking it up.",
+      "Stir in the tomato purée, tomatoes and lentils and simmer for 25 minutes.",
+      "Serve over the spaghetti with the Parmesan."
+    ],
+    "keep": "The sauce keeps in the fridge for up to 2 days, or freeze it in portions. Cook the spaghetti fresh.",
+    "tip": "Turkey mince works too, with a little less iron.",
+    "contains": [
+      "gluten",
+      "milk (Parmesan)"
+    ],
+    "nutrition": {
+      "kcal": 580,
+      "protein": 43,
+      "carbs": 73,
+      "fat": 15,
+      "saturatedFat": 5.1,
+      "fibre": 18,
+      "salt": 0.5,
+      "iron": 6.9,
+      "calcium": 213
+    }
+  },
+  {
+    "slug": "pesto-cod-potatoes-peas",
+    "title": "Pesto cod with new potatoes, peas and spinach",
+    "articleName": "Pesto cod with new potatoes, peas and spinach",
+    "article": "1800-calorie-high-protein-meal-plan",
+    "meal": "Dinner",
+    "vegetarian": false,
+    "vegan": false,
+    "prepMinutes": 5,
+    "cookMinutes": 18,
+    "intro": "A light fish supper with 42 g of protein for about 530 kcal, ready in under 25 minutes.",
+    "ingredients": [
+      {
+        "qty": 160,
+        "unit": "g",
+        "name": "cod fillet"
+      },
+      {
+        "qty": 20,
+        "unit": "g",
+        "name": "green pesto"
+      },
+      {
+        "qty": 300,
+        "unit": "g",
+        "name": "new potatoes, halved"
+      },
+      {
+        "qty": 100,
+        "unit": "g",
+        "name": "frozen peas"
+      },
+      {
+        "qty": 60,
+        "unit": "g",
+        "name": "baby spinach"
+      },
+      {
+        "qty": 1,
+        "unit": "tsp",
+        "name": "olive oil"
+      }
+    ],
+    "steps": [
+      "Boil the potatoes for 15 minutes, adding the peas for the last 3.",
+      "Meanwhile, spread the pesto over the cod and bake at 200°C (180°C fan) for 12–15 minutes, until it flakes easily.",
+      "Drain the vegetables, stir in the spinach and oil until the spinach wilts, and serve with the fish."
+    ],
+    "keep": "Keeps in the fridge for a day.",
+    "tip": "Any white fish works, such as haddock or pollock.",
+    "contains": [
+      "fish",
+      "milk",
+      "tree nuts (check the pesto)"
+    ],
+    "nutrition": {
+      "kcal": 529,
+      "protein": 42,
+      "carbs": 56,
+      "fat": 16,
+      "saturatedFat": 2.5,
+      "fibre": 12,
+      "salt": 0.9,
+      "iron": 5.1,
+      "calcium": 201
+    }
+  }
+]

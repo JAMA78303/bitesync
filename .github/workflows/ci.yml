@@ -63,6 +63,9 @@ jobs:
       - name: Planner and recipe regression tests
         run: npm run test:planner
 
+      - name: Blog and recipe page tests
+        run: npm run test:blog
+
       - name: Auth regression tests
         run: npm run test:auth
 
