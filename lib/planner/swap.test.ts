@@ -3,6 +3,9 @@ import {
   dishWords,
   pickSwapRecipe,
   rankSwapCandidates,
+  swapKeepsDay,
+  swapPickFits,
+  swapProteinFloor,
   swapTargets,
   type SwapCandidate,
   type SwapContext,
@@ -203,6 +206,66 @@ const base = (over: Partial<SwapContext>): SwapContext => ({
 {
   const t = swapTargets(base({ currentCalories: null }));
   assert(t.kcal === 700, `expected 35% of 2000 = 700, got ${t.kcal}`);
+}
+
+// Keeping the day on target comes before variety: a dish the week has three
+// times beats fresh ones that take the day out of its calories (1 Jan 2027).
+{
+  const lib = [
+    r("curry", "Chicken Curry With Rice", 620, 45, ["chicken breast", "rice"]),
+    r("fits", "Turkey Noodles", 640, 44, ["turkey", "noodles"]),
+    r("big", "Lamb Pilaf", 800, 50, ["lamb", "rice"]),
+    r("small", "Prawn Salad", 440, 45, ["prawns", "lettuce"]),
+  ];
+  const ctx = base({ weekUseCount: new Map([["fits", 3]]), nearbyDayRecipeIds: ["fits"] });
+  assert(pickSwapRecipe(lib, ctx)?.id === "fits", "the recipe that keeps the day on target comes first");
+}
+
+// The calorie range is the planner's own: 2,000 kcal gives 1,860 to 2,140.
+{
+  const ctx = base({});
+  assert(swapKeepsDay({ calories: 760, protein: 45 }, ctx), "2,140 is in range");
+  assert(!swapKeepsDay({ calories: 761, protein: 45 }, ctx), "2,141 is over");
+  assert(swapKeepsDay({ calories: 480, protein: 45 }, ctx), "1,860 is in range");
+  assert(!swapKeepsDay({ calories: 479, protein: 45 }, ctx), "1,859 is under");
+  assert(!swapKeepsDay({ calories: null, protein: 45 }, ctx), "unknown calories never fit");
+}
+
+// Protein: a day that reaches it must still reach 95% of it.
+{
+  const ctx = base({});
+  assert(Math.abs(swapProteinFloor(ctx) - 37.5) < 1e-9, `142.5 - 105 = 37.5, got ${swapProteinFloor(ctx)}`);
+  assert(!swapKeepsDay({ calories: 620, protein: 37 }, ctx), "too little protein doesn't fit");
+  // A day already short asks for about what the old meal had.
+  assert(Math.abs(swapProteinFloor(base({ dayOtherProtein: 60 })) - 40.5) < 1e-9, "45 g less 10%");
+  assert(swapProteinFloor(base({ dailyProteinTarget: null })) === 0, "no target, no floor");
+}
+
+// A half-planned day can't be in range, so the meal stays close to the old one.
+{
+  const ctx = base({ dayOtherCalories: 0, dayOtherProtein: 0 });
+  assert(!swapKeepsDay({ calories: 1400, protein: 90 }, ctx), "one dinner doesn't swell to fill an empty day");
+  assert(swapKeepsDay({ calories: 720, protein: 45 }, ctx), "a similar dinner fits");
+}
+
+// Carbs: of two that fit, the one that keeps the day inside its carbs wins.
+{
+  const lib = [
+    { ...r("rice", "Turkey Rice Bowl", 620, 45, ["turkey", "rice"]), carbs: 110 },
+    { ...r("lean", "Cod And Greens", 600, 45, ["cod", "greens"]), carbs: 45 },
+  ];
+  const ctx = base({ dayOtherCarbs: 170, dailyCarbTarget: 219 });
+  assert(pickSwapRecipe(lib, ctx)?.id === "lean", "over on carbs loses");
+}
+
+// When to make a recipe instead: nothing fits, a repeat on the day, or the same dish again.
+{
+  const good = r("g", "Cod And Greens", 620, 45, ["cod"]);
+  assert(swapPickFits(good, base({}), ["Chicken Curry With Rice"]), "a good different dish is used");
+  assert(!swapPickFits(null, base({})), "nothing to pick");
+  assert(!swapPickFits({ ...good, calories: 900 }, base({})), "out of range");
+  assert(!swapPickFits(good, base({ dayRecipeIds: ["g"] })), "already on this day");
+  assert(!swapPickFits({ ...good, name: "Chicken Curry With Noodles" }, base({}), ["Chicken Curry With Rice"]), "near-copy");
 }
 
 console.log("swap.test.ts: all assertions passed");

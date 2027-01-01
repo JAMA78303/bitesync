@@ -7,6 +7,8 @@ import {
   suitableForBreakfastSlot,
   suitableForBreakfastSlotRelaxed,
 } from "@/lib/planner/meal-slot-eligibility";
+import { dailyCalorieHalfBand, isWithinDailyCalorieBand } from "@/lib/planner/calorie-bands";
+import { proteinFloorForTarget } from "@/lib/planner/plan-calorie-tuning";
 
 /**
  * Picks the recipe that replaces a planned meal when someone presses Swap.
@@ -23,6 +25,8 @@ export type SwapCandidate = {
   name: string;
   calories: number | null;
   protein: number | null;
+  /** Used to prefer a recipe that doesn't push the day over its carbs. Unknown is fine. */
+  carbs?: number | null;
   ingredientNames: string[];
   /** How many of the user's diet preferences this recipe isn't marked as meeting. */
   dietWarningCount: number;
@@ -48,6 +52,8 @@ export type SwapContext = {
   nearbyDayRecipeIds?: readonly string[];
   dailyCalorieTarget: number | null;
   dailyProteinTarget: number | null;
+  dayOtherCarbs?: number;
+  dailyCarbTarget?: number | null;
   /**
    * Recipes already shown and swapped past on this card. Avoided while
    * anything else fits; once the library runs out they come back round.
@@ -85,6 +91,49 @@ export function swapTargets(ctx: SwapContext): { kcal: number; protein: number }
     if (gap > 0) protein += Math.min(gap, protein * 0.5);
   }
   return { kcal: Math.round(kcal), protein: Math.round(protein) };
+}
+
+/** A day outside its calorie range may still change this much per meal, as a share of the meal aimed for. */
+const LOOSE_MEAL_BAND = 0.15;
+/** Share of the old meal's protein a replacement may fall short by, on a day already short. */
+const PROTEIN_SLACK = 0.1;
+/** A dish this alike by name isn't the "something different" a swap is for. */
+export const TOO_ALIKE = 0.6;
+
+/**
+ * Least protein the replacement needs: enough to keep a day that reaches its
+ * protein there, or about what the old meal had on a day that doesn't.
+ */
+export function swapProteinFloor(ctx: SwapContext): number {
+  const current = ctx.currentProtein ?? 0;
+  if (!ctx.dailyProteinTarget || ctx.dailyProteinTarget <= 0) return 0;
+  const dayFloor = proteinFloorForTarget(ctx.dailyProteinTarget);
+  if (ctx.dayOtherProtein + current >= dayFloor) return Math.max(0, dayFloor - ctx.dayOtherProtein);
+  return current * (1 - PROTEIN_SLACK);
+}
+
+/**
+ * Whether this recipe leaves the day where the plan put it: still inside the
+ * calorie range the planner builds to, and still reaching its protein.
+ *
+ * A user swapped a meal and got one that took the day out of its calories,
+ * followed by warnings about it (1 Jan 2027). Ranking alone always returned
+ * the closest miss, so a swap needs to know when nothing actually fits.
+ *
+ * On a day already outside its range (half-planned, or edited by hand) the
+ * range can't be kept, so the meal has to stay close to the one aimed for.
+ */
+export function swapKeepsDay(r: Pick<SwapCandidate, "calories" | "protein">, ctx: SwapContext): boolean {
+  const kcal = r.calories ?? 0;
+  if (kcal <= 0) return false;
+  if ((r.protein ?? 0) < swapProteinFloor(ctx)) return false;
+  const daily = ctx.dailyCalorieTarget && ctx.dailyCalorieTarget > 0 ? ctx.dailyCalorieTarget : null;
+  if (daily && ctx.currentCalories && isWithinDailyCalorieBand(ctx.dayOtherCalories + ctx.currentCalories, daily)) {
+    return isWithinDailyCalorieBand(ctx.dayOtherCalories + kcal, daily);
+  }
+  const aim = swapTargets(ctx).kcal;
+  const room = Math.min(dailyCalorieHalfBand(daily ?? 2000), Math.max(50, aim * LOOSE_MEAL_BAND));
+  return Math.abs(kcal - aim) <= room;
 }
 
 function slotEligible(pool: SwapCandidate[], mealType: MealType): SwapCandidate[] {
@@ -129,6 +178,8 @@ export function dishSimilarity(a: Set<string>, b: Set<string>): number {
  * the same stir-fry three times (7 Dec 2026).
  */
 export const WEEK_USE_COST = 0.3;
+/** Cost of going over the day's carbs, per share of the carb target it goes over by. */
+const CARBS_OVER_COST = 1;
 /** Cost of a recipe the plan has on the day before or after. */
 export const NEARBY_DAY_COST = 0.5;
 
@@ -150,6 +201,10 @@ function swapScore(
   const kcal = r.calories ?? 0;
   const kcalOff = Math.abs(kcal - target.kcal) / Math.max(target.kcal, 1);
   const proteinShort = target.protein > 0 ? Math.max(0, target.protein - (r.protein ?? 0)) / target.protein : 0;
+  const carbsOver =
+    ctx.dailyCarbTarget && ctx.dailyCarbTarget > 0 && r.carbs != null
+      ? Math.max(0, (ctx.dayOtherCarbs ?? 0) + r.carbs - ctx.dailyCarbTarget) / ctx.dailyCarbTarget
+      : 0;
   const weekUses = ctx.weekUseCount.get(r.id) ?? 0;
   const sameDay = ctx.dayRecipeIds.includes(r.id) ? 1 : 0;
   const nearbyDay = ctx.nearbyDayRecipeIds?.includes(r.id) ? 1 : 0;
@@ -159,6 +214,7 @@ function swapScore(
   return (
     kcalOff +
     proteinShort * 1.5 +
+    carbsOver * CARBS_OVER_COST +
     weekUses * WEEK_USE_COST +
     sameDay * 0.6 +
     nearbyDay * NEARBY_DAY_COST +
@@ -168,8 +224,8 @@ function swapScore(
 }
 
 /**
- * Every recipe that could replace the meal, best first. Empty when nothing in
- * the library fits the slot.
+ * Every recipe that could replace the meal, best first: those that keep the
+ * day on target, then the rest. Empty when nothing in the library fits the slot.
  */
 export function rankSwapCandidates(pool: readonly SwapCandidate[], ctx: SwapContext): SwapCandidate[] {
   const others = pool.filter((r) => r.id !== ctx.currentRecipeId);
@@ -194,11 +250,23 @@ export function rankSwapCandidates(pool: readonly SwapCandidate[], ctx: SwapCont
     .filter((n): n is string => Boolean(n))
     .map(dishWords);
   return eligible
-    .map((r) => ({ r, score: swapScore(r, ctx, target, avoid) }))
-    .sort((a, b) => a.score - b.score || a.r.name.localeCompare(b.r.name) || a.r.id.localeCompare(b.r.id))
+    .map((r) => ({ r, off: swapKeepsDay(r, ctx) ? 0 : 1, score: swapScore(r, ctx, target, avoid) }))
+    .sort((a, b) => a.off - b.off || a.score - b.score || a.r.name.localeCompare(b.r.name) || a.r.id.localeCompare(b.r.id))
     .map(({ r }) => r);
 }
 
 export function pickSwapRecipe(pool: readonly SwapCandidate[], ctx: SwapContext): SwapCandidate | null {
   return rankSwapCandidates(pool, ctx)[0] ?? null;
+}
+
+/**
+ * True when the library's best pick is good enough to serve as it is. False
+ * means a recipe should be made for the gap instead: nothing keeps the day on
+ * target, or the best that does is already on this day's plan or is close to
+ * the same dish again.
+ */
+export function swapPickFits(pick: SwapCandidate | null, ctx: SwapContext, avoidNames: string[] = []): boolean {
+  if (!pick || !swapKeepsDay(pick, ctx) || ctx.dayRecipeIds.includes(pick.id)) return false;
+  const words = dishWords(pick.name);
+  return !avoidNames.some((n) => dishSimilarity(words, dishWords(n)) >= TOO_ALIKE);
 }

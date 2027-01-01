@@ -37,6 +37,17 @@ type SwapSuccess = Extract<SwapMealResult, { success: true }>;
 /** What the toast says after a swap, so people know what changed and where. */
 export function swapToastText(result: SwapSuccess): { title: string; description?: string } {
  const listNote = result.groceryListStale ?"Update your shopping list to match." :"";
+ const fmt = (n: number) => n.toLocaleString("en-GB");
+ const over = result.day ? result.day.calories - result.day.calorieTarget : 0;
+ // A half-planned day is always far under, so its total isn't news.
+ const dayNote = result.day && over > -0.25 * result.day.calorieTarget
+ ? result.day.onTarget
+ ? `The day is now ${fmt(result.day.calories)} of ${fmt(result.day.calorieTarget)} kcal, with ${result.day.protein} g protein.`
+ : `The day is now ${fmt(result.day.calories)} kcal, ${fmt(Math.abs(over))} ${over > 0 ?"over" :"under"} your target.`
+ :"";
+ const newNote = result.replacement && result.createdRecipeIds.includes(result.replacement.recipeId)
+ ?"New recipe, made to fit and added to your library."
+ :"";
  if (result.archivedRecipeId) {
  const others = result.changes.length - 1;
  const what = result.replacement
@@ -51,7 +62,7 @@ export function swapToastText(result: SwapSuccess): { title: string; description
  }
  return {
  title: `Swapped for ${result.replacement?.name ??"another meal"}`,
- description: listNote || undefined,
+ description: [newNote, dayNote, listNote].filter(Boolean).join(" ") || undefined,
  };
 }
 
@@ -152,7 +163,11 @@ export function RecipeSlotCard({
  // gone (nothing fitted, so the meal came off the plan) when Undo is pressed.
  async function handleUndo(result: SwapSuccess) {
  try {
- const res = await undoMealSwap({ changes: result.changes, archivedRecipeId: result.archivedRecipeId });
+ const res = await undoMealSwap({
+ changes: result.changes,
+ archivedRecipeId: result.archivedRecipeId,
+ createdRecipeIds: result.createdRecipeIds,
+ });
  if ("error" in res) {
  toast({ title:"Couldn't undo", description: res.error, variant:"destructive" });
  return;
