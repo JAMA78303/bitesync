@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Logo } from "@/components/shared/Logo";
+import { AppBar } from "@/components/shared/AppBar";
 import { JsonLd } from "@/components/shared/JsonLd";
+import { ArticleCtaLink } from "@/components/blog/ArticleCtaLink";
 import { FOUNDER, FOUNDER_BYLINE } from "@/lib/founder";
 import { blogPostingSchema, faqPageSchema } from "@/lib/seo/structuredData";
 import { isPostSlug, loadAllPosts, loadPost, POST_SLUGS } from "@/content/blog/posts";
@@ -132,12 +134,16 @@ export default async function BlogPostPage({ params }: Props) {
             </ul>
           </nav>
         ) : null}
-        <Link
-          href="/signup"
-          className="mt-10 inline-flex rounded-xl bg-[var(--btn-primary-bg)] px-5 py-2.5 text-sm font-medium text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)]"
-        >
-          Try BiteSync free for {TRIAL_DAYS} days
-        </Link>
+        <div data-app-cta="end" className="mt-10">
+          <ArticleCtaLink
+            cta="signup"
+            place="end"
+            href="/signup"
+            className="inline-flex rounded-xl bg-[var(--btn-primary-bg)] px-5 py-2.5 text-sm font-medium text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)]"
+          >
+            Try BiteSync free for {TRIAL_DAYS} days
+          </ArticleCtaLink>
+        </div>
         <p className="mt-6 flex gap-4">
           <Link href="/blog" className="text-sm text-[var(--text-muted)] hover:text-[var(--brand-primary)]">
             ← All posts
@@ -147,6 +153,7 @@ export default async function BlogPostPage({ params }: Props) {
           </Link>
         </p>
       </article>
+      <AppBar />
     </div>
   );
 }

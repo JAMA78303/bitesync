@@ -7,6 +7,9 @@
 export const APP_EVENT_NAMES = [
   // Homepage to sign-up (no account yet, so no user id)
   "home_cta_clicked",
+  // An article's buttons: props.cta (signup, app_store), place (box, bar, end),
+  // article and source
+  "article_cta_clicked",
   "signup_viewed",
   "signup_submitted",
   // First run and weekly planning

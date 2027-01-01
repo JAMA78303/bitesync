@@ -1,5 +1,6 @@
 import type { MDXComponents } from "mdx/types";
 import Link from "next/link";
+import { ArticleAppBox } from "@/components/blog/ArticleAppBox";
 
 /**
  * Required by @next/mdx in the App Router: maps markdown elements to styled
@@ -70,6 +71,8 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
         {children}
       </td>
     ),
+    // Added to every post by lib/mdx/remark-app-box.mjs.
+    ArticleAppBox,
     ...components,
   };
 }

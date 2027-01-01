@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppBar } from "@/components/shared/AppBar";
 import { Logo } from "@/components/shared/Logo";
 import { MEALS, RECIPES, RECIPES_PATH } from "@/content/recipes";
 import { TRIAL_DAYS } from "@/lib/billing/access";
@@ -61,7 +62,7 @@ export default function RecipesIndexPage() {
             </ul>
           </section>
         ))}
-        <section className="mt-12 border-t border-[var(--border-subtle)] pt-8">
+        <section data-app-cta="end" className="mt-12 border-t border-[var(--border-subtle)] pt-8">
           <h2 className="text-xl font-semibold text-[var(--text-primary)]">Want a whole week of these?</h2>
           <p className="mt-2 leading-relaxed text-[var(--text-secondary)]">
             BiteSync plans your week to your own calories and protein, then writes one shopping list for it.
@@ -74,6 +75,7 @@ export default function RecipesIndexPage() {
           </Link>
         </section>
       </main>
+      <AppBar />
     </div>
   );
 }

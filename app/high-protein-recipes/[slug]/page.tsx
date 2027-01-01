@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/shared/JsonLd";
+import { AppBar } from "@/components/shared/AppBar";
 import { Logo } from "@/components/shared/Logo";
 import {
   findRecipe,
@@ -179,7 +180,7 @@ export default async function RecipePage({ params }: Props) {
           </ul>
         </section>
 
-        <section className="mt-12 border-t border-[var(--border-subtle)] pt-8">
+        <section data-app-cta="end" className="mt-12 border-t border-[var(--border-subtle)] pt-8">
           <h2 className={h2}>Want this in a week that hits your numbers?</h2>
           <p className="mt-2 leading-relaxed text-[var(--text-secondary)]">
             BiteSync plans your whole week to your own calories and protein, then writes one shopping list for it. This
@@ -222,6 +223,7 @@ export default async function RecipePage({ params }: Props) {
           check with your doctor or a dietitian first.
         </p>
       </main>
+      <AppBar />
     </div>
   );
 }
