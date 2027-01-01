@@ -61,7 +61,7 @@ export const CRAWLER_KIND_LABELS: Record<CrawlerKind, { title: string; descripti
   },
   social: {
     title: "Visitors from shared links",
-    description: "A person opened a BiteSync link shared on Facebook, Instagram, Messenger or Threads.",
+    description: "A person opened a BiteSync link shared on Facebook, Instagram, Messenger, Threads, X or Product Hunt.",
   },
   user: {
     title: "Read to answer someone",
