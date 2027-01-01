@@ -12,6 +12,7 @@ export const HEARD_FROM_OPTIONS = [
   { value: "instagram", label: "Instagram" },
   { value: "reddit", label: "Reddit" },
   { value: "x", label: "X (Twitter)" },
+  { value: "producthunt", label: "Product Hunt" },
   { value: "ai", label: "ChatGPT or another AI assistant" },
   { value: "search", label: "Google or another search engine" },
   { value: "friend", label: "A friend or family member" },

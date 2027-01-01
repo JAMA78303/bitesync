@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ANY_META_APP, X_AD, identifySocialReferral } from "./socialReferrals";
+import { ANY_META_APP, PRODUCT_HUNT, X_AD, identifySocialReferral } from "./socialReferrals";
 
 const cases: Array<[string | null, string, string | null]> = [
   // [Referer, query string, expected app]
@@ -27,6 +27,15 @@ const cases: Array<[string | null, string, string | null]> = [
   ["https://t.co/", "utm_source=x&utm_medium=paid_social", X_AD],
   // A paid medium from somewhere other than X isn't an X ad.
   [null, "utm_source=newsletter&utm_medium=paid", null],
+  // Product Hunt: its site, or the tag it adds when there's no Referer.
+  ["https://www.producthunt.com/", "", PRODUCT_HUNT],
+  ["https://www.producthunt.com/products/bitesync", "ref=producthunt", PRODUCT_HUNT],
+  [null, "ref=producthunt", PRODUCT_HUNT],
+  [null, "utm_source=producthunt&utm_medium=email", PRODUCT_HUNT],
+  ["https://t.co/", "ref=producthunt", PRODUCT_HUNT],
+  [null, "ref=friend&utm_source=ProductHunt", PRODUCT_HUNT],
+  [null, "ref=somewhere", null],
+  ["https://notproducthunt.com/", "", null],
   // Not shared-link visits.
   ["https://chatgpt.com/", "", null],
   ["https://www.google.com/", "", null],
