@@ -138,6 +138,11 @@ const NAME_DISH_RULES: NameDishRule[] = [
   },
   { namePattern: /\bstir[- ]?fry\b/i, requireInSteps: /\b(stir[- ]?fry|wok|fry)\b/i },
   { namePattern: /\bsalad\b/i, requireInSteps: /\b(salad|toss|dress|mix)\b/i },
+  {
+    namePattern: /\bovernight oats\b/i,
+    requireInSteps: /\b(chill|chilled|fridge|refrigerat\w+|soak\w*)\b/i,
+  },
+  { namePattern: /\bboiled eggs?\b/i, requireInSteps: /\bboil/i, requireIngredient: /\begg/i },
   { namePattern: /\bsoup\b/i, requireInSteps: /\b(soup|simmer|blitz|blend)\b/i },
   {
     namePattern: /\bscrambled\b/i,
