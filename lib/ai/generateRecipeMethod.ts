@@ -70,6 +70,7 @@ Rules:
 - EVERY ingredient above must appear in at least one step (with quantity where sensible).
 - Do not mention ingredients that are not in the list.
 - Steps must match the recipe name (if the name says Toast, toast the bread).
+- In a cucumber stir-fry, add the cucumber to the pan for the last 1–2 minutes, so it is warmed through but still crisp.
 
 Return ONLY:
 {"description":"...","steps":["step1","step2",...]}`,

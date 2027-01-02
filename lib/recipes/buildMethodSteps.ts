@@ -67,7 +67,7 @@ const LIQUID_PATTERN = /\b(milk|water|stock|broth|juice|cream)\b/;
 const FRUIT_PATTERN = /\b(banana|strawberr|blueberr|raspberr|blackberr|apple|pear|orange|grape|mango|peach|plum|kiwi|pineapple|melon|berries)\b/;
 const VEG_PATTERN =
   /\b(broccoli|spinach|kale|pepper|carrot|tomato|onion|lettuce|cucumber|beans|peas|mushroom|courgette|cabbage|leek|asparagus|aubergine|squash|sweetcorn|corn)\b/;
-/** Never cooked, whatever the dish. Cucumber was told to "cook until tender". */
+/** Never cooked, except cucumber in a cucumber stir-fry. Cucumber was told to "cook until tender". */
 const RAW_VEG_PATTERN = /\b(cucumber|lettuce|rocket|radish|watercress|salad lea(?:f|ve))\b/;
 const TOPPING_PATTERN = /\b(almond|walnut|cashew|pecan|seed|chia|granola|nut|avocado)\b/;
 const FAT_PATTERN = /\b(oil|butter(?! bean))\b/;
@@ -121,6 +121,31 @@ function appendStepsForOrphanIngredients(
   for (const ing of orphans) {
     out.splice(insertAt, 0, describeAddStep(ing));
   }
+  return out;
+}
+
+const COOKING_STEP = /\b(cook|fry|brown|warm through)\b/i;
+
+/**
+ * In a dish named as a cucumber stir-fry the cucumber is cooked, but only just:
+ * it goes in after everything else has cooked. null for any other dish, where
+ * it's added raw.
+ */
+function buildCucumberStirFrySteps(
+  steps: string[],
+  ingredients: RecipeIngredientInput[],
+  dishName: string,
+): string[] | null {
+  if (!/\bcucumber\b/i.test(dishName) || !/\bstir[- ]?fr(?:y|ies|ied)\b/i.test(dishName)) return null;
+  const cucumber = findIngredient(ingredients, /\bcucumber\b/);
+  if (!cucumber) return null;
+  const out = appendStepsForOrphanIngredients(steps, ingredients.filter((i) => i !== cucumber));
+  const lastCooked = out.reduce((last, step, i) => (COOKING_STEP.test(step) ? i : last), -1);
+  out.splice(
+    lastCooked + 1,
+    0,
+    `Add ${formatQty(cucumber)} ${titleCase(cucumber.name)} to the pan for the last 1–2 minutes, until warmed through but still crisp.`,
+  );
   return out;
 }
 
@@ -362,7 +387,7 @@ export function buildMethodStepsFromIngredients(
   }
 
   const protein = mainProtein(ingredients);
-  // Cucumber and salad leaves are left out: describeAddStep adds them raw.
+  // Cucumber and salad leaves are left out: they're added at the end.
   const veg = ingredients
     .filter((i) => /broccoli|spinach|pepper|carrot|tomato|onion|beans|peas/i.test(i.name))
     .map((i) => titleCase(i.name));
@@ -396,7 +421,7 @@ export function buildMethodStepsFromIngredients(
   }
 
   steps.push("Combine everything on a plate or bowl, adjust seasoning, and serve.");
-  return appendStepsForOrphanIngredients(steps, ingredients);
+  return buildCucumberStirFrySteps(steps, ingredients, dishName) ?? appendStepsForOrphanIngredients(steps, ingredients);
 }
 
 export function formatDescriptionWithMethod(intro: string, steps: string[]): string {

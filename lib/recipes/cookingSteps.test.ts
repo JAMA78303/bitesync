@@ -16,6 +16,14 @@ const RAW_COOKED = /(cucumber|lettuce|rocket|radish|watercress)[^.]*(until tende
 function wrongStep(name: string, steps: string[], ingredients: { name: string; quantity: number; unit: string }[]): string | null {
   const text = steps.join(" ");
   if (steps.some((s) => RAW_COOKED.test(s))) return "a raw vegetable is cooked";
+  // A dish named as a cucumber stir-fry: in the pan last, and only just cooked.
+  if (/cucumber.*stir-fry/i.test(name)) {
+    const cucumber = ingredients.find((i) => i.name === "cucumber");
+    const at = steps.indexOf(`Add ${cucumber?.quantity}g Cucumber to the pan for the last 1–2 minutes, until warmed through but still crisp.`);
+    if (at < 0) return "the cucumber isn't added at the end of cooking";
+    if (steps.filter((s) => /cucumber/i.test(s)).length > 1) return "the cucumber is added twice";
+    if (steps.slice(at + 1).some((s) => /cook|fry|brown|warm through/i.test(s))) return "something is cooked after the cucumber";
+  } else if (steps.some((s) => /cucumber to the pan/i.test(s))) return "the cucumber is cooked in a dish that isn't a cucumber stir-fry";
   if (/overnight oats/i.test(name)) {
     if (/simmer|microwave/i.test(text)) return "overnight oats are heated";
     if (!/chill in the fridge/i.test(text)) return "overnight oats are never chilled";
@@ -68,6 +76,7 @@ async function main() {
   const seen = new Map<string, number>();
   let dishes = 0;
   let overnightWithPeanutButter = 0;
+  const cucumberStirFryAmounts = new Set<number>();
 
   for (const template of MEAL_TEMPLATES) {
     for (const mealSlot of template.mealTypes) {
@@ -86,6 +95,7 @@ async function main() {
               dishName: meal.name,
             });
             if (/overnight/i.test(meal.name) && meal.ingredients.some((i) => i.name === "peanut butter")) overnightWithPeanutButter++;
+            if (/cucumber.*stir-fry/i.test(meal.name)) cucumberStirFryAmounts.add(meal.ingredients.find((i) => i.name === "cucumber")!.quantity);
             const wrong = wrongStep(meal.name, steps, meal.ingredients);
             if (wrong) faults.set(`${meal.name} (${mealSlot}): ${wrong}`, steps.join(" | "));
           }
@@ -96,6 +106,7 @@ async function main() {
 
   assert.equal(seen.size, MEAL_TEMPLATES.length, "every template was checked");
   assert.ok(overnightWithPeanutButter > 0, "includes overnight oats with peanut butter");
+  assert.ok(cucumberStirFryAmounts.size > 0, "includes cucumber stir-fries");
   assert.deepEqual([...faults].slice(0, 5), [], `${faults.size} kinds of dish have a wrong step`);
 
   // Written out, as people read them.
@@ -124,6 +135,20 @@ async function main() {
   });
   assert.ok(bowl.includes("Cook or prepare Broccoli until tender."), "other vegetables are still cooked");
   assert.ok(bowl.includes("Slice 90g Cucumber and add raw, just before serving."));
+
+  const fry = [g("cod", 150), g("cucumber", 145), g("quinoa", 70), { name: "olive oil", quantity: 8, unit: "ml" }, g("courgette", 90)];
+  assert.deepEqual(buildMethodStepsFromIngredients(fry, "dinner", { dishName: "Cod & Cucumber Stir-fry" }), [
+    "Season the Cod and pan-fry or bake for 10–12 minutes, until it flakes easily.",
+    "Cook 70g Quinoa according to pack instructions (about 180g once cooked).",
+    "Add 90g Courgette and cook until tender.",
+    "Add 145g Cucumber to the pan for the last 1–2 minutes, until warmed through but still crisp.",
+    "Drizzle over 8ml Olive Oil.",
+    "Combine everything on a plate or bowl, adjust seasoning, and serve.",
+  ]);
+  assert.ok(
+    buildMethodStepsFromIngredients(fry, "dinner", { dishName: "Cod & Courgette Stir-fry" }).includes("Slice 145g Cucumber and add raw, just before serving."),
+    "cucumber stays raw in a stir-fry that isn't named after it",
+  );
 
   // Steps written by AI go through the same check before a recipe is saved.
   const check = (name: string, steps: string[], ingredients: { name: string; quantity: number; unit: string }[]) =>
