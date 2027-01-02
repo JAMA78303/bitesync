@@ -3,7 +3,8 @@ import { toUserFacingError } from "@/lib/errors/userFacing";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { applyPantryToShoppingList } from "@/lib/grocery/applyPantryToShoppingList";
-import { groceryListChanges, type GroceryRow } from "@/lib/grocery/syncList";
+import { groceryListState, saveGroceryChanges, untilCurrent, type GroceryScope } from "@/lib/grocery/saveList";
+import { groceryListChanges, type GroceryListChanges, type GroceryRow } from "@/lib/grocery/syncList";
 import { worstSync, type GrocerySync } from "@/lib/grocery/syncNote";
 import { groceryWeeks } from "@/lib/grocery/whichWeek";
 import { addDays, getMonday, toLocalISO } from "@/lib/utils/dates";
@@ -334,19 +335,16 @@ async function planShoppingLines(
 }
 
 /**
- * Change a list in place so it matches `needed` (lib/grocery/syncList.ts has
- * the rules). New rows go on before old ones come off: if the connection drops
- * in between, the list has something twice rather than something missing, and
- * the next change tidies it.
+ * Change a list in place, for a database without the functions in
+ * sql/2027-01-02_grocery_list_lock.sql. New rows go on before old ones come
+ * off: if the connection drops in between, the list has something twice rather
+ * than something missing, and the next change tidies it.
  */
-async function applyGroceryListChanges(
+async function saveWithoutLock(
   supabase: Client,
   meal_plan_id: string,
-  needed: GroceryReplaceItem[],
-  rows: GroceryRow[],
-  removed: Pick<GroceryRow, "name" | "quantity" | "unit">[],
-): Promise<{ error: string } | { changed: boolean }> {
-  const changes = groceryListChanges(needed, rows, removed);
+  changes: GroceryListChanges,
+): Promise<{ error: string } | { success: true }> {
   if (changes.add.length) {
     const { error } = await supabase.from("grocery_items").insert(
       changes.add.map((item) => ({
@@ -371,7 +369,7 @@ async function applyGroceryListChanges(
     }
     if (error) return { error: toUserFacingError(error, "grocery", "groceryDb") };
   }
-  return { changed: changes.add.length + changes.remove.length > 0 };
+  return { success: true };
 }
 
 const GROCERY_ROW = "id, name, quantity, unit, is_checked, is_manual";
@@ -383,51 +381,80 @@ export async function generateGroceryList(meal_plan_id: string, selectedDays?: n
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
-  const shopping = await planShoppingLines(supabase, meal_plan_id, selectedDays, selectedMealTypes);
-  if ("error" in shopping) return { error: shopping.error };
-  if ("empty" in shopping) {
-    return {
-      error:
-        shopping.empty === "no-meals" ? "No meals with recipes in selected days." : "Your recipes have no ingredients.",
-    };
-  }
+  const attempt = async () => {
+    const state = await groceryListState(supabase, meal_plan_id);
+    const shopping = await planShoppingLines(supabase, meal_plan_id, selectedDays, selectedMealTypes);
+    if ("error" in shopping) return { error: shopping.error };
+    if ("empty" in shopping) {
+      return {
+        error:
+          shopping.empty === "no-meals" ? "No meals with recipes in selected days." : "Your recipes have no ingredients.",
+      };
+    }
 
-  // Asking for a list again is a fresh start for items they'd taken off it.
+    // Which meals it's for, so later changes to the plan keep to them. All of
+    // the plan's meal types means "everything", including ones added later.
+    const everyMeal = !selectedMealTypes?.length || shopping.mealTypes.every((type) => selectedMealTypes.includes(type));
+    const scope: GroceryScope = {
+      days: normalizeGroceryScopeDaysForStorage(selectedDays),
+      meals: everyMeal ? null : (selectedMealTypes ?? null),
+    };
+
+    const { data: current } = await supabase
+      .from("grocery_items")
+      .select(GROCERY_ROW)
+      .eq("meal_plan_id", meal_plan_id)
+      .is("archived_at", null);
+    // Anything ticked stays ticked when they change which days it's for.
+    // Items they'd taken off aren't passed: asking for a list is a fresh start.
+    const changes = groceryListChanges(shopping.lines, (current ?? []) as GroceryRow[]);
+
+    if (state !== null) {
+      if (!(await saveGroceryChanges(supabase, meal_plan_id, state, changes, scope))) return "stale" as const;
+    } else {
+      const saved = await makeListWithoutLock(supabase, meal_plan_id, shopping.lines, (current ?? []) as GroceryRow[], changes, scope);
+      if ("error" in saved) return { error: saved.error };
+    }
+    revalidatePath("/grocery");
+    return { success: true as const, pantryOmitted: shopping.omittedCount, pantryReduced: shopping.reducedCount };
+  };
+
+  try {
+    return await untilCurrent(attempt);
+  } catch (err) {
+    return { error: toUserFacingError(err, "grocery", "groceryDb") };
+  }
+}
+
+/** Making a list on a database without sql/2027-01-02_grocery_list_lock.sql. */
+async function makeListWithoutLock(
+  supabase: Client,
+  meal_plan_id: string,
+  lines: GroceryReplaceItem[],
+  rows: GroceryRow[],
+  changes: GroceryListChanges,
+  scope: GroceryScope,
+): Promise<{ error: string } | { success: true }> {
   await supabase
     .from("grocery_items")
     .update({ removed_by_user: null })
     .eq("meal_plan_id", meal_plan_id)
     .eq("removed_by_user", true);
 
-  // Anything ticked stays ticked when they change which days it's for.
-  const { data: current } = await supabase
-    .from("grocery_items")
-    .select(GROCERY_ROW)
-    .eq("meal_plan_id", meal_plan_id)
-    .is("archived_at", null);
-  const rows = (current ?? []) as GroceryRow[];
   if (rows.some((row) => row.is_checked && !row.is_manual)) {
-    const applied = await applyGroceryListChanges(supabase, meal_plan_id, shopping.lines, rows, []);
-    if ("error" in applied) return { error: applied.error };
-    await persistGroceryScopeDays(supabase, meal_plan_id, selectedDays);
-    revalidatePath("/grocery");
+    const saved = await saveWithoutLock(supabase, meal_plan_id, changes);
+    if ("error" in saved) return saved;
+    await persistGroceryScopeDays(supabase, meal_plan_id, scope.days ?? undefined);
   } else {
-    const result = await replaceGroceryItemsWithMerged(meal_plan_id, shopping.lines, selectedDays);
-    if (!("success" in result)) return result;
+    const result = await replaceGroceryItemsWithMerged(meal_plan_id, lines, scope.days ?? undefined);
+    if (!("success" in result)) return { error: result.error };
   }
 
-  // Which meals it's for, so later changes to the plan keep to them. All of
-  // the plan's meal types means "everything", including ones added later.
-  const everyMeal = !selectedMealTypes?.length || shopping.mealTypes.every((type) => selectedMealTypes.includes(type));
-  const { error: scopeError } = await supabase
-    .from("meal_plans")
-    .update({ grocery_scope_meals: everyMeal ? null : selectedMealTypes })
-    .eq("id", meal_plan_id);
-  if (scopeError && !schemaMissingColumn(scopeError.message, "grocery_scope_meals")) {
-    console.warn("[grocery] meal types not saved:", scopeError.message);
+  const { error } = await supabase.from("meal_plans").update({ grocery_scope_meals: scope.meals }).eq("id", meal_plan_id);
+  if (error && !schemaMissingColumn(error.message, "grocery_scope_meals")) {
+    console.warn("[grocery] meal types not saved:", error.message);
   }
-
-  return { success: true as const, pantryOmitted: shopping.omittedCount, pantryReduced: shopping.reducedCount };
+  return { success: true };
 }
 
 /**
@@ -442,52 +469,62 @@ export async function generateGroceryList(meal_plan_id: string, selectedDays?: n
 export async function syncGroceryList(meal_plan_id: string): Promise<GrocerySync> {
   try {
     const supabase = await createClient();
-    const active = await supabase
-      .from("grocery_items")
-      .select(GROCERY_ROW)
-      .eq("meal_plan_id", meal_plan_id)
-      .is("archived_at", null);
-    if (active.error) throw new Error(active.error.message);
-    const rows = (active.data ?? []) as GroceryRow[];
-
-    // Rows that came off the list: by the person, or by an earlier sync. An
-    // error means the columns aren't there yet (sql/2027-01-01_grocery_sync.sql).
-    const off = await supabase
-      .from("grocery_items")
-      .select("name, quantity, unit, removed_by_user")
-      .eq("meal_plan_id", meal_plan_id)
-      .eq("is_manual", false)
-      .not("archived_at", "is", null)
-      .not("removed_by_user", "is", null);
-    const offRows = off.error ? [] : (off.data ?? []);
-
-    // A cleared week empties its list, but it's still a list: it fills again
-    // as meals are added back.
-    const hasList = rows.some((row) => !row.is_manual) || offRows.some((row) => row.removed_by_user === false);
-    if (!hasList) return "none";
-
-    const scopes = await supabase.from("meal_plans").select("*").eq("id", meal_plan_id).maybeSingle();
-    if (scopes.error) throw new Error(scopes.error.message);
-    const plan = scopes.data as { grocery_scope_days?: number[] | null; grocery_scope_meals?: MealType[] | null } | null;
-
-    const shopping = await planShoppingLines(supabase, meal_plan_id, plan?.grocery_scope_days, plan?.grocery_scope_meals);
-    if ("error" in shopping) throw new Error(shopping.error);
-
-    const applied = await applyGroceryListChanges(
-      supabase,
-      meal_plan_id,
-      "lines" in shopping ? shopping.lines : [],
-      rows,
-      offRows.filter((row) => row.removed_by_user) as Pick<GroceryRow, "name" | "quantity" | "unit">[],
-    );
-    if ("error" in applied) throw new Error(applied.error);
-    if (!applied.changed) return "unchanged";
-    revalidatePath("/grocery");
-    return "updated";
+    const result = await untilCurrent(() => syncOnce(supabase, meal_plan_id));
+    if (result === "updated") revalidatePath("/grocery");
+    return result;
   } catch (err) {
     console.error("[syncGroceryList] failed", { mealPlanId: meal_plan_id, error: err instanceof Error ? err.message : String(err) });
     return "failed";
   }
+}
+
+/** One go at it. "stale": the plan or the list changed while this was working it out, so nothing was saved. */
+async function syncOnce(supabase: Client, meal_plan_id: string): Promise<GrocerySync | "stale"> {
+  // First, so that any change after this line is noticed when saving.
+  const state = await groceryListState(supabase, meal_plan_id);
+
+  const active = await supabase
+    .from("grocery_items")
+    .select(GROCERY_ROW)
+    .eq("meal_plan_id", meal_plan_id)
+    .is("archived_at", null);
+  if (active.error) throw new Error(active.error.message);
+  const rows = (active.data ?? []) as GroceryRow[];
+
+  // Rows that came off the list: by the person, or by an earlier sync. An
+  // error means the columns aren't there yet (sql/2027-01-01_grocery_sync.sql).
+  const off = await supabase
+    .from("grocery_items")
+    .select("name, quantity, unit, removed_by_user")
+    .eq("meal_plan_id", meal_plan_id)
+    .eq("is_manual", false)
+    .not("archived_at", "is", null)
+    .not("removed_by_user", "is", null);
+  const offRows = off.error ? [] : (off.data ?? []);
+
+  // A cleared week empties its list, but it's still a list: it fills again
+  // as meals are added back.
+  const hasList = rows.some((row) => !row.is_manual) || offRows.some((row) => row.removed_by_user === false);
+  if (!hasList) return "none";
+
+  const scopes = await supabase.from("meal_plans").select("*").eq("id", meal_plan_id).maybeSingle();
+  if (scopes.error) throw new Error(scopes.error.message);
+  const plan = scopes.data as { grocery_scope_days?: number[] | null; grocery_scope_meals?: MealType[] | null } | null;
+
+  const shopping = await planShoppingLines(supabase, meal_plan_id, plan?.grocery_scope_days, plan?.grocery_scope_meals);
+  if ("error" in shopping) throw new Error(shopping.error);
+
+  const changes = groceryListChanges(
+    "lines" in shopping ? shopping.lines : [],
+    rows,
+    offRows.filter((row) => row.removed_by_user) as Pick<GroceryRow, "name" | "quantity" | "unit">[],
+  );
+  if (!changes.add.length && !changes.remove.length) return "unchanged";
+
+  if (state !== null) return (await saveGroceryChanges(supabase, meal_plan_id, state, changes)) ? "updated" : "stale";
+  const saved = await saveWithoutLock(supabase, meal_plan_id, changes);
+  if ("error" in saved) throw new Error(saved.error);
+  return "updated";
 }
 
 /** The same for several weeks at once: "Don't suggest this again" can change more than one. */
