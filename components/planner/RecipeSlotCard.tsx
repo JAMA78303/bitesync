@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { removeSlotEntry, swapPlannedMeal, undoMealSwap } from "@/lib/supabase/meal-plan-actions";
 import type { SwapMealResult } from "@/lib/supabase/meal-swap";
+import { trackMealChanged } from "@/lib/analytics/events";
+import { groceryNote, type GrocerySync } from "@/lib/grocery/syncNote";
 import { refreshNativeReminders } from "@/lib/native/reminders";
 import { useToast } from "@/components/ui/use-toast";
 import { MealThumbnail } from "@/components/ui/MealThumbnail";
@@ -32,11 +34,11 @@ type Props = {
  readOnly?: boolean;
 };
 
-type SwapSuccess = Extract<SwapMealResult, { success: true }>;
+type SwapSuccess = Extract<SwapMealResult, { success: true }> & { groceryList: GrocerySync };
 
 /** What the toast says after a swap, so people know what changed and where. */
 export function swapToastText(result: SwapSuccess): { title: string; description?: string } {
- const listNote = result.groceryListStale ?"Update your shopping list to match." :"";
+ const listNote = groceryNote(result.groceryList);
  const fmt = (n: number) => n.toLocaleString("en-GB");
  const over = result.day ? result.day.calories - result.day.calorieTarget : 0;
  // A half-planned day is always far under, so its total isn't news.
@@ -138,8 +140,12 @@ export function RecipeSlotCard({
  });
  return;
  }
+ trackMealChanged("remove");
  refreshNativeReminders();
  router.refresh();
+ if ("groceryList" in result && result.groceryList === "failed") {
+ toast({ title:"Meal removed", description: groceryNote(result.groceryList) });
+ }
  } catch (err) {
  setRemoved(false);
  const message = err instanceof Error ? err.message :"Could not remove meal";
@@ -172,8 +178,12 @@ export function RecipeSlotCard({
  toast({ title:"Couldn't undo", description: res.error, variant:"destructive" });
  return;
  }
+ trackMealChanged("undo");
  refreshNativeReminders();
  router.refresh();
+ if (res.groceryList === "failed") {
+ toast({ title:"Swap undone", description: groceryNote(res.groceryList) });
+ }
  } catch (err) {
  toast({
  title:"Couldn't undo",
@@ -201,6 +211,7 @@ export function RecipeSlotCard({
  });
  return;
  }
+ trackMealChanged(dontSuggest ?"dont_suggest" :"swap");
  if (result.replacement) seenRef.current.add(result.replacement.recipeId);
  refreshNativeReminders();
  router.refresh();

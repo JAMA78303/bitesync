@@ -322,6 +322,7 @@ function nutrientResult(
 /** Threshold colours from real DRV logic — iodine 86% amber, rest mostly green. */
 export const SCREENSHOT_MICRO_ANALYSIS: MicroAnalysis = {
   week_start: SCREENSHOT_WEEK_ISO,
+  days_with_meals: 7,
   covered_items: 28,
   total_items: 28,
   must_hit: [

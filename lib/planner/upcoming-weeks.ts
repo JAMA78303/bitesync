@@ -7,6 +7,7 @@ import {
   generateHeuristicWeekPlan,
   type GoalContext,
 } from "@/app/(app)/planner/ai-actions";
+import { toLocalISO } from "@/lib/utils/dates";
 import { MEAL_TYPES } from "@/types";
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -23,11 +24,12 @@ async function planWeekWithGrocery(
   mealPlanId: string,
   goals: GoalContext,
   useAi: boolean,
+  localDate: string,
   groceryDays: number[],
 ): Promise<{ error: string } | { success: true }> {
   const week = useAi
-    ? await generateAIWeekPlan({ mealPlanId, goals })
-    : await generateHeuristicWeekPlan({ mealPlanId, goals });
+    ? await generateAIWeekPlan({ mealPlanId, goals, localDate })
+    : await generateHeuristicWeekPlan({ mealPlanId, goals, localDate });
   if ("error" in week && week.error) return { error: week.error };
   const grocery = await generateGroceryList(mealPlanId, groceryDays, [...MEAL_TYPES]);
   if ("error" in grocery && grocery.error) return { error: grocery.error };
@@ -39,8 +41,8 @@ async function planWeekWithGrocery(
  * Wednesday, next week from Thursday (lib/onboarding/firstWeeks). Late in the
  * week the days left in this one are planned too, so Today is not empty while
  * the user waits for Monday. Only the main week can fail the call. The leftover
- * days are best effort, planned with the standard planner whatever the tier,
- * and their grocery list covers just those days.
+ * days are best effort, planned with the standard planner whatever the tier.
+ * Days of this week that have already passed get no meals and no shopping.
  *
  * Used for a new user's first plan and for "plan next week in one tap" (the
  * Sunday reminder and the Today card), so both pick the same week. Once a
@@ -60,13 +62,15 @@ export async function planUpcomingWeeks(opts: {
   if (blocked) return { error: blocked };
 
   const weeks = firstRunWeeks(opts.today);
+  const localDate = toLocalISO(opts.today);
   const main = await getOrCreateMealPlan(weeks.mainWeekStart);
   if (!main.data) return { error: main.error ?? "Could not load your planner." };
 
   // onlyIfEmpty found meals there already, and leaves them alone.
   const mainWeekKept = opts.onlyIfEmpty && !(await weekIsEmpty(opts.supabase, main.data.id));
   if (!mainWeekKept) {
-    const planned = await planWeekWithGrocery(main.data.id, opts.goals, opts.useAiForMainWeek, ALL_DAYS);
+    const mainDays = weeks.nextWeekStart ? ALL_DAYS : weeks.remainingDays;
+    const planned = await planWeekWithGrocery(main.data.id, opts.goals, opts.useAiForMainWeek, localDate, mainDays);
     if ("error" in planned) return planned;
   }
 
@@ -75,7 +79,7 @@ export async function planUpcomingWeeks(opts: {
     try {
       const current = (await getOrCreateMealPlan(weeks.thisWeekStart)).data;
       if (current && (await weekIsEmpty(opts.supabase, current.id))) {
-        const rest = await planWeekWithGrocery(current.id, opts.goals, false, weeks.remainingDays);
+        const rest = await planWeekWithGrocery(current.id, opts.goals, false, localDate, weeks.remainingDays);
         if ("error" in rest) console.warn("[upcomingWeeks] rest of this week not planned:", rest.error);
         else restOfWeekPlanned = true;
       }

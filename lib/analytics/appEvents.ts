@@ -12,7 +12,20 @@ export const APP_EVENT_NAMES = [
   "article_cta_clicked",
   "signup_viewed",
   "signup_submitted",
-  // First run and weekly planning
+  // Coming back (lib/analytics/weekTwo.ts). Each is sent once a day at most.
+  // app_opened: any signed-in screen. week_viewed: props.where (planner, today),
+  // week (past, this, next, later) and planned (it has meals).
+  "app_opened",
+  "week_viewed",
+  "grocery_viewed",
+  "recipe_viewed",
+  // Using the plan. meal_changed: props.kind. meal_status_set: props.status.
+  "meal_changed",
+  "meal_status_set",
+  "grocery_ticked",
+  "grocery_shared",
+  // First run and weekly planning. week_generated: props.source (ai, heuristic)
+  // and where (setup, planner)
   "first_run_step_viewed",
   "first_run_completed",
   "first_run_skipped",

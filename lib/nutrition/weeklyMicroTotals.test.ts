@@ -1,5 +1,6 @@
 import {
   aggregateWeeklyMicrosFromPlan,
+  asFullWeek,
   type WeeklyMicroPlanEntry,
   type WeeklyMicroRecipeIngredient,
 } from "@/lib/nutrition/weeklyMicroTotals";
@@ -154,6 +155,21 @@ if (
   if (noOmega?.omega !== null) {
     throw new Error("a plan with no measured omega foods must report null, not 0g");
   }
+}
+
+// A plan that starts mid-week is judged on the days it has. The same meal every
+// day gives the same answer for two days as for seven; it used to read 2/7 of it.
+{
+  const twoDays = aggregateWeeklyMicrosFromPlan(entries(2), spinachIngredients)!;
+  const scaled = asFullWeek(twoDays.weeklyTotals, 2);
+  for (const key of ["iron_mg", "folate_mcg", "calcium_mg", "retinol_mcg"] as const) {
+    assertNear(Number(scaled[key]), Number(seven.weeklyTotals[key]), `${key}: two days of a meal, as a week`);
+  }
+  if (getTrafficLight("folate_mcg", Number(scaled.folate_mcg), "female") !== getTrafficLight("folate_mcg", Number(seven.weeklyTotals.folate_mcg), "female")) {
+    throw new Error("a part week must get the same colour as the full week of the same days");
+  }
+  if (asFullWeek(seven.weeklyTotals, 7) !== seven.weeklyTotals) throw new Error("a full week must not change");
+  if (asFullWeek(seven.weeklyTotals, 0) !== seven.weeklyTotals) throw new Error("no days: nothing to divide by");
 }
 
 console.log("weeklyMicroTotals.test.ts: all assertions passed");

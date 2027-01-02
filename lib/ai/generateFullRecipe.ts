@@ -143,6 +143,7 @@ Rules:
 - EVERY ingredient in your list must appear in at least one method step — no orphan ingredients.
 - The title must match what the method actually makes (if it says Toast, the method must toast bread).
 - Method must be real steps a home cook can follow.
+- In a cucumber stir-fry, add the cucumber to the pan for the last 1–2 minutes, so it is warmed through but still crisp.
 - Return ONLY this JSON:
 {"title":"...","description":"one line","servings":1,"total_time_mins":25,"ingredients":[{"name":"...","quantity":130,"unit":"g"}],"steps":["step 1","step 2"]}`,
         },
@@ -217,6 +218,7 @@ Use UK ingredient names that appear in home cooking (CoFID-style: chicken breast
 - Meat and fish weights are RAW, as bought.
 - Rice, pasta, quinoa, couscous and oats are DRY weights, as bought. Lentils, chickpeas and beans are the drained weight from a tin, or cooked weight. Keep quantities on that basis.
 - Cooking oil: at most 1 tbsp per serving. Prefer 1–2 tsp for pan-frying one portion.
+- In a cucumber stir-fry, add the cucumber to the pan for the last 1–2 minutes, so it is warmed through but still crisp.
 Every ingredient must appear in the method; the title must match the dish the steps describe.
 Return ONLY this JSON:
 {"title":"...","description":"one line","servings":1,"total_time_mins":25,"ingredients":[{"name":"...","quantity":130,"unit":"g"}],"steps":["step 1","step 2"]}`,

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getAccess, takeAiWeekPlan } from "@/lib/subscription";
 import { TRIAL_AI_PLAN_CAP } from "@/lib/billing/access";
+import { syncGroceryList } from "@/lib/supabase/grocery";
 import { planningAccessError } from "@/lib/supabase/meal-plans";
 import { fetchRecipeNutritionMap } from "@/lib/supabase/recipe-nutrition-query";
 import { getProfile } from "@/lib/supabase/profile";
@@ -69,6 +70,8 @@ import { fixMisplacedBreakfastRecipesForDay } from "@/lib/planner/breakfast-slot
 import { applyFastingDays } from "@/lib/fasting/dayPlan";
 import { getFastingSettings } from "@/lib/fasting/server";
 import { fastingDayCalorieTarget, fastingDayIndexes } from "@/lib/fasting/settings";
+import { resolveUserToday } from "@/lib/onboarding/firstWeeks";
+import { daysLeftInWeek } from "@/lib/utils/dates";
 
 export type GoalContext = {
   calorieTarget: number | null;
@@ -144,6 +147,7 @@ async function replacePlanDaysWithClaudePlan(
   profile: ProfileForTargets,
   mealPlanId: string,
   selectedDays: number[],
+  daysToSave: number[],
   aiPlan: ClaudeMealPlanResult,
   snackCountPerDay: number,
   allowedRecipeIds: Set<string>,
@@ -310,13 +314,13 @@ async function replacePlanDaysWithClaudePlan(
   const fastingNotice = planFastingDaysInRows(rows, pool, mealPlanId, dailyProteinTarget, fasting);
 
   const calorieWarning = buildPlanCalorieAccuracyWarning(
-    daysJudgedOnWeekCalories(selectedDays, fasting, dailyCalorieTarget),
+    daysJudgedOnWeekCalories(daysToSave, fasting, dailyCalorieTarget),
     rows as PlanCalorieRow[],
     calById,
     dailyCalorieTarget,
   );
   const proteinWarning = buildPlanProteinAccuracyWarning(
-    selectedDays,
+    daysToSave,
     rows as PlanCalorieRow[],
     proById,
     dailyProteinTarget,
@@ -324,7 +328,7 @@ async function replacePlanDaysWithClaudePlan(
   const warning = [calorieWarning, proteinWarning].filter(Boolean).join(" ") || undefined;
   const snackLibraryNotice = buildSnackLibraryNotice(
     pool,
-    selectedDays,
+    daysToSave,
     rows as PlanCalorieRow[],
     calById,
     dailyCalorieTarget,
@@ -338,7 +342,7 @@ async function replacePlanDaysWithClaudePlan(
       : null;
   const combinedWarning = [warning, slotGapNotice, fastingNotice].filter(Boolean).join(" ") || undefined;
 
-  const persisted = await persistWeeklyMealPlanRows(supabase, mealPlanId, rows, selectedDays);
+  const persisted = await persistWeeklyMealPlanRows(supabase, mealPlanId, rows, selectedDays, daysToSave);
   if ("error" in persisted) return { error: persisted.error };
   return { success: true as const, warning: combinedWarning, snackLibraryNotice };
 }
@@ -346,6 +350,12 @@ async function replacePlanDaysWithClaudePlan(
 type GenerateAIWeekPlanInput = {
   mealPlanId: string;
   goals: GoalContext;
+  /**
+   * The user's own date (YYYY-MM-DD). Days of this week before it are left as
+   * they are: no meals for days that have gone, and anything ticked or logged
+   * on them stays. Without it all seven days are planned.
+   */
+  localDate?: string;
 };
 
 /** This week's fasting days (Ramadan mode and others), and their calorie target. */
@@ -842,11 +852,13 @@ async function pruneStaleMealPlanEntries(
   mealPlanId: string,
   keepKeys: Set<string>,
   keyFn: (day: number, mealType: string, slotIndex?: number) => string,
+  daysToSave: number[],
 ): Promise<void> {
   const { data: existing } = await supabase
     .from("meal_plan_entries")
     .select("id, day_of_week, meal_type, slot_index")
-    .eq("meal_plan_id", mealPlanId);
+    .eq("meal_plan_id", mealPlanId)
+    .in("day_of_week", daysToSave);
 
   const staleIds = (existing ?? [])
     .filter((entry) => !keepKeys.has(keyFn(entry.day_of_week, entry.meal_type, entry.slot_index ?? 0)))
@@ -862,8 +874,11 @@ async function persistWeeklyMealPlanRows(
   mealPlanId: string,
   rows: MealPlanInsertRow[],
   selectedDays: number[],
+  /** The days to replace. The planner balances a whole week; the others keep what they have. */
+  daysToSave: number[],
 ): Promise<{ error: string } | { success: true }> {
-  const deduped = dedupeMealPlanRowsBySlot(rows);
+  const saving = new Set(daysToSave);
+  const deduped = dedupeMealPlanRowsBySlot(rows).filter((row) => saving.has(row.day_of_week));
 
   if (!deduped.length) {
     return {
@@ -873,17 +888,19 @@ async function persistWeeklyMealPlanRows(
   }
 
   const daysWithMeals = new Set(deduped.map((r) => r.day_of_week));
-  if (daysWithMeals.size < Math.min(7, selectedDays.length)) {
+  const expectedDays = selectedDays.filter((day) => saving.has(day)).length;
+  if (daysWithMeals.size < expectedDays) {
     return {
-      error: `Only ${daysWithMeals.size} of ${selectedDays.length} days could be filled. Add more recipes that fit breakfast, lunch, and dinner slots.`,
+      error: `Only ${daysWithMeals.size} of ${expectedDays} days could be filled. Add more recipes that fit breakfast, lunch, and dinner slots.`,
     };
   }
 
-  // Full-week replace: clear every slot for this plan (not only selectedDays subset).
+  // Clear every slot on the days being replaced.
   const { error: clearError } = await supabase
     .from("meal_plan_entries")
     .delete()
-    .eq("meal_plan_id", mealPlanId);
+    .eq("meal_plan_id", mealPlanId)
+    .in("day_of_week", daysToSave);
   if (clearError) return { error: userFacingPlanError(clearError.message, "clear") };
 
   const { error: insertError } = await supabase.from("meal_plan_entries").insert(deduped);
@@ -892,7 +909,7 @@ async function persistWeeklyMealPlanRows(
   console.warn("[persistWeeklyMealPlanRows] modern insert failed, trying legacy schema:", insertError.message);
 
   // Legacy DB: unique (meal_plan_id, day_of_week, meal_type) — max one snack/day; slot_index may be absent.
-  await supabase.from("meal_plan_entries").delete().eq("meal_plan_id", mealPlanId);
+  await supabase.from("meal_plan_entries").delete().eq("meal_plan_id", mealPlanId).in("day_of_week", daysToSave);
 
   const legacyRows = collapseRowsForLegacyUniqueConstraint(deduped).map(toLegacyInsertRow);
   const { error: legacyUpsertError } = await supabase
@@ -906,6 +923,7 @@ async function persistWeeklyMealPlanRows(
       mealPlanId,
       keepKeys,
       (day, mealType) => `${day}|${mealType}`,
+      daysToSave,
     );
     return { success: true as const };
   }
@@ -979,7 +997,9 @@ async function runWeekPlan(
   } catch (err) {
     console.warn("[plan_runs] not recorded:", describeError(err));
   }
-  return result;
+  if (!("success" in result)) return result;
+  // Planning over a week that already has a grocery list brings the list with it.
+  return { ...result, groceryList: await syncGroceryList(input.mealPlanId) };
 }
 
 /** What a plan leaned towards: the nutrients that were low (labels, lowest first) and in which week. */
@@ -1087,6 +1107,10 @@ async function generateAIWeekPlanInner(
     input.goals.calorieTarget,
   );
   const selectedDaysFullWeek = [0, 1, 2, 3, 4, 5, 6];
+  const daysToSave =
+    input.localDate && plan.week_start_date
+      ? daysLeftInWeek(plan.week_start_date, resolveUserToday(input.localDate))
+      : selectedDaysFullWeek;
   const profile = await getProfile();
   const dailyCalorieTarget = Math.round(
     Number(input.goals.calorieTarget ?? getDailyCalorieTarget(profile) ?? 2000),
@@ -1201,6 +1225,7 @@ async function generateAIWeekPlanInner(
           profile,
           input.mealPlanId,
           selectedDaysFullWeek,
+          daysToSave,
           aiPlan,
           snackCountPerDay,
           allowedIds,
@@ -1498,13 +1523,13 @@ async function generateAIWeekPlanInner(
 
     const minPoolCal = Math.min(...pool.map((r) => r.calories ?? 0));
     const calorieWarning = buildPlanCalorieAccuracyWarning(
-      daysJudgedOnWeekCalories(selectedDaysFullWeek, fasting, dailyCalorieTarget),
+      daysJudgedOnWeekCalories(daysToSave, fasting, dailyCalorieTarget),
       rows as PlanCalorieRow[],
       calById,
       dailyCalorieTarget,
     );
     const proteinWarning = buildPlanProteinAccuracyWarning(
-      selectedDaysFullWeek,
+      daysToSave,
       rows as PlanCalorieRow[],
       proById,
       dailyProteinTarget,
@@ -1512,7 +1537,7 @@ async function generateAIWeekPlanInner(
     heuristicWarning = [calorieWarning, proteinWarning, fastingNotice].filter(Boolean).join(" ") || undefined;
     snackLibraryNotice = buildSnackLibraryNotice(
       pool,
-      selectedDaysFullWeek,
+      daysToSave,
       rows as PlanCalorieRow[],
       calById,
       dailyCalorieTarget,
@@ -1521,7 +1546,7 @@ async function generateAIWeekPlanInner(
     if (
       strictAffordableMisses.count >= 5 ||
       (minPoolCal > dailyCalorieTarget * 0.35 &&
-        selectedDaysFullWeek.some(
+        daysToSave.some(
           (d) => dayCaloriesFromRows(rows as PlanCalorieRow[], d, calById) > dailyCalorieTarget * 1.1,
         ))
     ) {
@@ -1551,6 +1576,7 @@ async function generateAIWeekPlanInner(
       input.mealPlanId,
       rows,
       selectedDaysFullWeek,
+      daysToSave,
     );
     if ("error" in persisted) {
       if (claudeApplyError) {
@@ -1567,6 +1593,7 @@ async function generateAIWeekPlanInner(
   revalidatePath("/planner");
   return {
     success: true as const,
+    daysPlanned: daysToSave.length,
     snackCountPerDay,
     recipePool: withNutrition.length,
     planSource: claudeSucceeded ? ("claude" as const) : ("heuristic" as const),

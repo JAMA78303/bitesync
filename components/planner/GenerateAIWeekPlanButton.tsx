@@ -10,7 +10,10 @@ import {
   generateHeuristicWeekPlan,
   type GoalContext,
 } from "@/app/(app)/planner/ai-actions";
+import { trackWeekGenerated } from "@/lib/analytics/events";
+import { groceryNote } from "@/lib/grocery/syncNote";
 import { refreshNativeReminders } from "@/lib/native/reminders";
+import { toLocalISO } from "@/lib/utils/dates";
 import type { Plan } from "@/lib/billing/access";
 
 type Props = {
@@ -48,20 +51,23 @@ export function GenerateAIWeekPlanButton({ plan, mealPlanId, goals }: Props) {
     setRunning(mode);
     startTransition(async () => {
       try {
+        const localDate = toLocalISO(new Date());
         const result =
           mode === "standard"
-            ? await generateHeuristicWeekPlan({ mealPlanId, goals })
-            : await generateAIWeekPlan({ mealPlanId, goals });
+            ? await generateHeuristicWeekPlan({ mealPlanId, goals, localDate })
+            : await generateAIWeekPlan({ mealPlanId, goals, localDate });
         if ("error" in result) {
           toast({ title: "Week plan failed", description: result.error, variant: "destructive" });
           return;
         }
+        trackWeekGenerated("planSource" in result && result.planSource === "claude" ? "ai" : "heuristic", "planner");
         const src =
           "planSource" in result && result.planSource === "claude" ? "Claude" : "Standard planner";
         const note = "notes" in result && result.notes ? ` ${result.notes}` : "";
+        const listNote = "groceryList" in result ? groceryNote(result.groceryList) : "";
         toast({
           title: "Weekly plan applied",
-          description: `${src}: 7 days, ${result.snackCountPerDay} snack slot(s)/day, ${result.recipePool} recipes.${note}`,
+          description: `${src}: ${result.daysPlanned === 7 ? "7 days" : result.daysPlanned === 1 ? "today only" : `${result.daysPlanned} days from today`}, ${result.snackCountPerDay} snack slot(s)/day, ${result.recipePool} recipes.${note}${listNote ? ` ${listNote}` : ""}`,
         });
         // The plan still built, so this isn't destructive — but it is the only
         // place a rejected key or unfunded account ever becomes visible.

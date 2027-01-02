@@ -67,6 +67,8 @@ const LIQUID_PATTERN = /\b(milk|water|stock|broth|juice|cream)\b/;
 const FRUIT_PATTERN = /\b(banana|strawberr|blueberr|raspberr|blackberr|apple|pear|orange|grape|mango|peach|plum|kiwi|pineapple|melon|berries)\b/;
 const VEG_PATTERN =
   /\b(broccoli|spinach|kale|pepper|carrot|tomato|onion|lettuce|cucumber|beans|peas|mushroom|courgette|cabbage|leek|asparagus|aubergine|squash|sweetcorn|corn)\b/;
+/** Never cooked, except cucumber in a cucumber stir-fry. Cucumber was told to "cook until tender". */
+const RAW_VEG_PATTERN = /\b(cucumber|lettuce|rocket|radish|watercress|salad lea(?:f|ve))\b/;
 const TOPPING_PATTERN = /\b(almond|walnut|cashew|pecan|seed|chia|granola|nut|avocado)\b/;
 const FAT_PATTERN = /\b(oil|butter(?! bean))\b/;
 const CHEESE_PATTERN = /\b(cheese|feta|parmesan|cheddar|mozzarella|halloumi)\b/;
@@ -102,6 +104,7 @@ function describeAddStep(ing: RecipeIngredientInput): string {
   if (CHEESE_PATTERN.test(name)) return `Crumble over ${qty} ${label}.`;
   if (TOPPING_PATTERN.test(name)) return `Scatter over ${qty} ${label}.`;
   if (FRUIT_PATTERN.test(name)) return `Top with ${qty} ${label}.`;
+  if (RAW_VEG_PATTERN.test(name)) return `Slice ${qty} ${label} and add raw, just before serving.`;
   if (VEG_PATTERN.test(name)) return `Add ${qty} ${label} and cook until tender.`;
   return `Add ${qty} ${label} to the dish.`;
 }
@@ -121,9 +124,39 @@ function appendStepsForOrphanIngredients(
   return out;
 }
 
+const COOKING_STEP = /\b(cook|fry|brown|warm through)\b/i;
+
+/**
+ * In a dish named as a cucumber stir-fry the cucumber is cooked, but only just:
+ * it goes in after everything else has cooked. null for any other dish, where
+ * it's added raw.
+ */
+function buildCucumberStirFrySteps(
+  steps: string[],
+  ingredients: RecipeIngredientInput[],
+  dishName: string,
+): string[] | null {
+  if (!/\bcucumber\b/i.test(dishName) || !/\bstir[- ]?fr(?:y|ies|ied)\b/i.test(dishName)) return null;
+  const cucumber = findIngredient(ingredients, /\bcucumber\b/);
+  if (!cucumber) return null;
+  const out = appendStepsForOrphanIngredients(steps, ingredients.filter((i) => i !== cucumber));
+  const lastCooked = out.reduce((last, step, i) => (COOKING_STEP.test(step) ? i : last), -1);
+  out.splice(
+    lastCooked + 1,
+    0,
+    `Add ${formatQty(cucumber)} ${titleCase(cucumber.name)} to the pan for the last 1–2 minutes, until warmed through but still crisp.`,
+  );
+  return out;
+}
+
 /** Oats / yoghurt / nut-butter bowls — no frying eggs or chicken. */
-function buildNoCookBowlSteps(ingredients: RecipeIngredientInput[], mealSlot: GoalMealSlot): string[] | null {
-  const oats = findIngredient(ingredients, /\boats?\b/);
+function buildNoCookBowlSteps(
+  ingredients: RecipeIngredientInput[],
+  mealSlot: GoalMealSlot,
+  overnight: boolean,
+): string[] | null {
+  // Not oat milk: a buckwheat porridge was told to combine the oat milk with itself.
+  const oats = findIngredient(ingredients, /\boats?\b(?! milk)|\bbuckwheat\b/);
   const pb = findIngredient(ingredients, /peanut butter/);
   const banana = findIngredient(ingredients, /banana/);
   const yoghurt = findIngredient(ingredients, /yoghurt|yogurt|skyr/);
@@ -139,8 +172,11 @@ function buildNoCookBowlSteps(ingredients: RecipeIngredientInput[], mealSlot: Go
     (pb || yoghurt || cottage || chia || (oats && milk)) &&
     !hasIngredient(ingredients, /\begg|chicken|salmon|tuna|beef|turkey|shrimp\b/);
 
+  // With oats it's a bowl of oats. Peanut Butter Overnight Oats came through here
+  // and was told to put peanut butter on a banana, and never to soak the oats.
   const isFruitNutSnack =
     pb &&
+    !oats &&
     (banana || ingredients.some((i) => /strawberr|blueberr|raspberr|apple|pear|grape/i.test(i.name))) &&
     !hasIngredient(ingredients, /\begg|chicken|salmon|tuna|beef|turkey|shrimp\b/) &&
     !hasIngredient(ingredients, /bread|toast|bagel|muffin|crumpet/);
@@ -164,9 +200,12 @@ function buildNoCookBowlSteps(ingredients: RecipeIngredientInput[], mealSlot: Go
       `Combine ${formatQty(oats)} ${titleCase(oats.name)} with ${formatQty(milk)} ${titleCase(milk.name)} in a bowl or jar.`,
     );
     steps.push(
-      mealSlot === "breakfast"
-        ? `Simmer gently for 4–5 minutes until creamy, stirring often (or microwave 90 seconds).`
-        : `Chill for at least 2 hours, or overnight, until thick and creamy.`,
+      // The dish decides, not the meal: overnight oats at breakfast were told to simmer.
+      overnight || mealSlot !== "breakfast"
+        ? `Cover and chill in the fridge for at least 2 hours, or overnight, until thick and creamy.`
+        : /buckwheat/i.test(oats.name)
+          ? `Simmer gently for 10–15 minutes until soft and creamy, stirring often and adding a splash of water if it dries out.`
+          : `Simmer gently for 4–5 minutes until creamy, stirring often (or microwave 90 seconds).`,
     );
   } else if (oats) {
     steps.push(
@@ -192,11 +231,41 @@ function buildNoCookBowlSteps(ingredients: RecipeIngredientInput[], mealSlot: Go
   const berries = ingredients.filter((i) => /strawberr|blueberr|raspberr/i.test(i.name));
   if (berries.length) {
     steps.push(`Top with ${berries.map((b) => titleCase(b.name)).join(" and ")} and serve.`);
+  } else if (overnight) {
+    steps.push(`Stir once more and serve cold.`);
   } else {
     steps.push(`Serve straight away as a ${mealLabel(mealSlot).toLowerCase()}.`);
   }
 
   return steps.length >= 2 ? steps : null;
+}
+
+const BOIL_EGGS_STEP = `Boil the eggs for 8–10 minutes, cool under cold water, then peel and halve.`;
+
+/** "Tomato", "Tomato and Cucumber", "Tomato, Cucumber and Carrot". */
+function listNames(items: RecipeIngredientInput[]): string {
+  const names = items.map((i) => titleCase(i.name));
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]!;
+}
+
+function vegetablesIn(ingredients: RecipeIngredientInput[]): RecipeIngredientInput[] {
+  return ingredients.filter((i) => {
+    const name = i.name.toLowerCase().split(/\s+/).map(singular).join(" ");
+    return VEG_PATTERN.test(name) || RAW_VEG_PATTERN.test(name);
+  });
+}
+
+/**
+ * Boiled eggs with raw vegetables to dip or slice. The general steps said to
+ * beat or fry the eggs and cook the carrot sticks until tender.
+ */
+function buildBoiledEggSteps(ingredients: RecipeIngredientInput[]): string[] | null {
+  if (!hasIngredient(ingredients, /\beggs?\b/)) return null;
+  const steps = [BOIL_EGGS_STEP];
+  const raw = vegetablesIn(ingredients);
+  if (raw.length) steps.push(`Wash the ${listNames(raw)} and cut into sticks or slices.`);
+  steps.push(`Season the eggs lightly and serve everything together.`);
+  return steps;
 }
 
 function mainProtein(ingredients: RecipeIngredientInput[]): string | null {
@@ -274,7 +343,7 @@ function buildSaladSteps(ingredients: RecipeIngredientInput[]): string[] {
 
   const protein = mainProtein(ingredients);
   if (protein && /egg/i.test(protein)) {
-    steps.push(`Boil the eggs for 8–10 minutes, cool under cold water, then peel and halve.`);
+    steps.push(BOIL_EGGS_STEP);
   } else if (protein && /lentils|chickpeas/i.test(protein)) {
     steps.push(`Rinse and drain the ${protein}.`);
   } else {
@@ -282,12 +351,8 @@ function buildSaladSteps(ingredients: RecipeIngredientInput[]): string[] {
     if (step) steps.push(step);
   }
 
-  const raw = ingredients.filter((i) => VEG_PATTERN.test(i.name.toLowerCase().split(/\s+/).map(singular).join(" ")));
-  if (raw.length) {
-    const names = raw.map((i) => titleCase(i.name));
-    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
-    steps.push(`Wash the ${list}, and chop or slice into bite-sized pieces.`);
-  }
+  const raw = vegetablesIn(ingredients);
+  if (raw.length) steps.push(`Wash the ${listNames(raw)}, and chop or slice into bite-sized pieces.`);
 
   const oil = findIngredient(ingredients, /\boil\b/);
   steps.push(
@@ -302,23 +367,29 @@ function buildSaladSteps(ingredients: RecipeIngredientInput[]): string[] {
 export function buildMethodStepsFromIngredients(
   ingredients: RecipeIngredientInput[],
   mealSlot: GoalMealSlot,
-  options: { salad?: boolean } = {},
+  /** dishName: what the recipe is called. The same foods make porridge or overnight oats. */
+  options: { salad?: boolean; dishName?: string } = {},
 ): string[] {
   if (options.salad) return buildSaladSteps(ingredients);
+  const dishName = options.dishName ?? "";
+
+  const boiledEggSteps = /\bboiled eggs?\b/i.test(dishName) ? buildBoiledEggSteps(ingredients) : null;
+  if (boiledEggSteps) return appendStepsForOrphanIngredients(boiledEggSteps, ingredients);
 
   const toastSteps = buildToastSteps(ingredients);
   if (toastSteps) {
     return appendStepsForOrphanIngredients(toastSteps, ingredients);
   }
 
-  const bowlSteps = buildNoCookBowlSteps(ingredients, mealSlot);
+  const bowlSteps = buildNoCookBowlSteps(ingredients, mealSlot, /\bovernight\b/i.test(dishName));
   if (bowlSteps) {
     return appendStepsForOrphanIngredients(bowlSteps, ingredients);
   }
 
   const protein = mainProtein(ingredients);
+  // Cucumber and salad leaves are left out: they're added at the end.
   const veg = ingredients
-    .filter((i) => /broccoli|spinach|pepper|carrot|tomato|onion|lettuce|cucumber|beans|peas/i.test(i.name))
+    .filter((i) => /broccoli|spinach|pepper|carrot|tomato|onion|beans|peas/i.test(i.name))
     .map((i) => titleCase(i.name));
 
   // No "gather and weigh ingredients" opener — it is filler, not a cooking step.
@@ -350,7 +421,7 @@ export function buildMethodStepsFromIngredients(
   }
 
   steps.push("Combine everything on a plate or bowl, adjust seasoning, and serve.");
-  return appendStepsForOrphanIngredients(steps, ingredients);
+  return buildCucumberStirFrySteps(steps, ingredients, dishName) ?? appendStepsForOrphanIngredients(steps, ingredients);
 }
 
 export function formatDescriptionWithMethod(intro: string, steps: string[]): string {

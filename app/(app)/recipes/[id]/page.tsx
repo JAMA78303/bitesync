@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { TrackView } from "@/components/analytics/TrackView";
 import { RecipeDetailView } from "@/components/recipes/RecipeDetailView";
 import { RecipeLifecycleButtons } from "@/components/recipes/RecipeLifecycleButtons";
 import { initialDietaryPreferencesFromProfile } from "@/lib/dietary/constraints";
@@ -56,6 +57,8 @@ export default async function RecipeDetailPage({ params }: RecipePageProps) {
  const dietaryPreferences = initialDietaryPreferencesFromProfile(profile);
 
  return (
+ <>
+ <TrackView name="recipe_viewed" view={recipe.id} />
  <RecipeDetailView
  recipe={recipe}
  ingredients={ingredients}
@@ -73,5 +76,6 @@ export default async function RecipeDetailPage({ params }: RecipePageProps) {
  editHref={`/recipes/${recipe.id}/edit`}
  lifecycleActions={<RecipeLifecycleButtons recipeId={recipe.id} />}
  />
+ </>
  );
 }

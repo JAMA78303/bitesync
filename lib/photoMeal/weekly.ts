@@ -4,9 +4,11 @@ import type {
   WeeklyMicroRecipeIngredient,
 } from "@/lib/nutrition/weeklyMicroTotals";
 
+type LoggedEntry = { meal_plan_id: string; day_of_week: number; skipped_at: string | null };
+
 type Row = {
   id: string;
-  meal_plan_entries: { meal_plan_id: string; skipped_at: string | null } | { meal_plan_id: string; skipped_at: string | null }[] | null;
+  meal_plan_entries: LoggedEntry | LoggedEntry[] | null;
   logged_meal_ingredients: { name: string | null; quantity: number | string | null; unit: string | null; cofid_food_name: string | null }[] | null;
 };
 
@@ -22,23 +24,25 @@ type Row = {
 export async function loggedMealsForWeeklyMicros(
   supabase: SupabaseClient,
   mealPlanId: string,
-): Promise<{ entries: WeeklyMicroPlanEntry[]; ingredients: WeeklyMicroRecipeIngredient[] }> {
-  const empty = { entries: [], ingredients: [] };
+): Promise<{ entries: WeeklyMicroPlanEntry[]; ingredients: WeeklyMicroRecipeIngredient[]; days: number[] }> {
+  const empty = { entries: [], ingredients: [], days: [] };
   const { data, error } = await supabase
     .from("logged_meals")
     .select(
-      "id, meal_plan_entries!inner(meal_plan_id, skipped_at), logged_meal_ingredients(name, quantity, unit, cofid_food_name)",
+      "id, meal_plan_entries!inner(meal_plan_id, day_of_week, skipped_at), logged_meal_ingredients(name, quantity, unit, cofid_food_name)",
     )
     .eq("meal_plan_entries.meal_plan_id", mealPlanId);
   if (error || !data) return empty;
 
   const entries: WeeklyMicroPlanEntry[] = [];
   const ingredients: WeeklyMicroRecipeIngredient[] = [];
+  const days: number[] = [];
   for (const row of data as unknown as Row[]) {
     const entry = Array.isArray(row.meal_plan_entries) ? row.meal_plan_entries[0] : row.meal_plan_entries;
     if (!entry || entry.skipped_at) continue;
     const key = `logged:${row.id}`;
     entries.push({ recipe_id: key });
+    days.push(entry.day_of_week);
     for (const ing of row.logged_meal_ingredients ?? []) {
       ingredients.push({
         recipe_id: key,
@@ -51,5 +55,5 @@ export async function loggedMealsForWeeklyMicros(
       });
     }
   }
-  return { entries, ingredients };
+  return { entries, ingredients, days };
 }

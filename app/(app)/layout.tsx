@@ -1,4 +1,5 @@
 import type { Viewport } from "next";
+import { TrackAppOpened } from "@/components/analytics/TrackAppOpened";
 import { AppShell } from "@/components/shared/AppShell";
 import { AppProviders } from "@/components/ui/AppProviders";
 import { FeedbackFab } from "@/components/feedback/FeedbackFab";
@@ -56,6 +57,7 @@ export default async function ProtectedLayout({
       {inApp ? null : <FeedbackFab />}
       <InstallPromptCapture />
       <NativeAppSync />
+      {user ? <TrackAppOpened userId={user.id} /> : null}
     </AppProviders>
   );
 }

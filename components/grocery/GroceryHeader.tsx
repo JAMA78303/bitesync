@@ -11,9 +11,11 @@ type Props = {
  total: number;
  checked: number;
  actions?: ReactNode;
+ /** This week or next week, when there is a list for both. */
+ weekSwitch?: ReactNode;
 };
 
-export function GroceryHeader({ subtitle, actions, ...counts }: Props) {
+export function GroceryHeader({ subtitle, actions, weekSwitch, ...counts }: Props) {
  const { checked, total } = useGroceryCounts(counts);
  const pct = total > 0 ? (checked / total) * 100 : 0;
 
@@ -34,6 +36,7 @@ export function GroceryHeader({ subtitle, actions, ...counts }: Props) {
  </div>
 
  <GroceryPantrySwitch current="list" />
+ {weekSwitch}
 
  <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15">
  <div

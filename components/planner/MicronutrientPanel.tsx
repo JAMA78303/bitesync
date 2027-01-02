@@ -37,7 +37,7 @@ export function MicronutrientPanel({ analysis, rowLimit }: Props) {
  <div className={compact ? "p-3" : "p-5"}>
  {compact ? null : (
  <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
- Daily targets (avg per day this week)
+ Daily targets ({analysis.days_with_meals < 7 ? "avg per planned day" : "avg per day this week"})
  </p>
  )}
  <div className="space-y-2">

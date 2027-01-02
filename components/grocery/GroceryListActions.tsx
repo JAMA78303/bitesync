@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { deleteGroceryList } from "@/lib/supabase/grocery-actions";
 import { useGroceryTicks } from "@/components/grocery/GroceryTicks";
+import { trackGroceryShared } from "@/lib/analytics/events";
 import { groceryShareText } from "@/lib/grocery/shareText";
 import { clearOfflineGroceryList, isNativeApp, saveOfflineGroceryList, shareNative } from "@/lib/native/bridge";
 import { getMonday, toLocalISO } from "@/lib/utils/dates";
@@ -76,7 +77,8 @@ export function GroceryListActions({
  if (!shareText) return;
  if (isNativeApp()) {
  try {
- await shareNative("Grocery list", shareText);
+ // False when they closed the sheet without choosing anywhere.
+ if (await shareNative("Grocery list", shareText)) trackGroceryShared("sheet");
  return;
  } catch {
  // The sheet couldn't open; copy instead.
@@ -84,6 +86,7 @@ export function GroceryListActions({
  } else if (typeof navigator.share === "function") {
  try {
  await navigator.share({ title: "Grocery list", text: shareText });
+ trackGroceryShared("sheet");
  return;
  } catch (err) {
  if (err instanceof DOMException && err.name === "AbortError") return;
@@ -91,6 +94,7 @@ export function GroceryListActions({
  }
  try {
  await navigator.clipboard.writeText(shareText);
+ trackGroceryShared("copy");
  toast({ title: "Grocery list copied", description: "Paste it into a message, a note or an email." });
  } catch {
  toast({ title: "Couldn't share the list", description: "Your browser blocked it. Try again.", variant: "destructive" });

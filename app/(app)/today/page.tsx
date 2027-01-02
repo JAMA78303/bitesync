@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { FastingTodayCards, type FastingTodayInfo } from "@/components/fasting/FastingTodayCards";
+import { TrackView } from "@/components/analytics/TrackView";
 import { TrialStatusCard } from "@/components/billing/TrialStatusCard";
 import { TodayDashboard } from "@/components/today/TodayDashboard";
 import { AutoPlannedWeekCard } from "@/components/habit/AutoPlannedWeekCard";
@@ -107,6 +108,12 @@ export default async function TodayPage({ searchParams }: Props) {
   : null;
 
  return (
+ <>
+ <TrackView
+ name="week_viewed"
+ view={user.id}
+ props={{ where: "today", week: "this", planned: meals.length > 0 }}
+ />
  <TodayDashboard
  meals={meals}
  totals={totals}
@@ -133,6 +140,7 @@ export default async function TodayPage({ searchParams }: Props) {
  </>
  }
  />
+ </>
  );
 }
 

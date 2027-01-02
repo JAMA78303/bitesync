@@ -7,10 +7,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { generateGroceryList } from "@/lib/supabase/grocery-actions";
 import { useToast } from "@/components/ui/use-toast";
+import { daysLeftInWeek } from "@/lib/utils/dates";
 import { DAY_NAMES, MEAL_LABELS, MEAL_TYPES } from "@/types";
 import type { MealType } from "@/types";
 
 const WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
+
+/** Shopping is for what's still to cook, so days of this week that have gone start off. */
+const daysToShopFor = (weekStart: string) => daysLeftInWeek(weekStart, new Date());
 
 type Props = {
  open: boolean;
@@ -24,7 +28,7 @@ type Props = {
 export function DaySelectorModal({ open, onClose, mealPlanId, weekStart, filledDays, filledMealTypes }: Props) {
  const plannerHasRecipeSlots = filledMealTypes.length > 0;
  const availableMealTypes = plannerHasRecipeSlots ? filledMealTypes : [...MEAL_TYPES];
- const [selected, setSelected] = useState<number[]>([...WEEK_DAYS]);
+ const [selected, setSelected] = useState<number[]>(() => daysToShopFor(weekStart));
  const [selectedMeals, setSelectedMeals] = useState<MealType[]>([...availableMealTypes]);
  const [isPending, startTransition] = useTransition();
  const { toast } = useToast();
@@ -32,10 +36,10 @@ export function DaySelectorModal({ open, onClose, mealPlanId, weekStart, filledD
 
  useEffect(() => {
  if (open) {
- setSelected([...WEEK_DAYS]);
+ setSelected(daysToShopFor(weekStart));
  setSelectedMeals(filledMealTypes.length ? [...filledMealTypes] : [...MEAL_TYPES]);
  }
- }, [open, filledMealTypes]);
+ }, [open, filledMealTypes, weekStart]);
 
  function toggleDay(day: number) {
  setSelected((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]));
@@ -110,6 +114,7 @@ export function DaySelectorModal({ open, onClose, mealPlanId, weekStart, filledD
  <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
  {Array.from({ length: 7 }, (_, day) => {
  const hasMeals = filledDays.includes(day);
+ const passed = !daysToShopFor(weekStart).includes(day);
  const isSelected = selected.includes(day);
  return (
  <button
@@ -126,7 +131,7 @@ export function DaySelectorModal({ open, onClose, mealPlanId, weekStart, filledD
  {DAY_NAMES[day].slice(0, 3)}
  </span>
  <span className={`mt-1 text-2xs ${isSelected ?"text-[var(--header-stat-accent)]" :"text-[var(--text-muted)]"}`}>
- {hasMeals ?"planned" :"empty"}
+ {passed ?"passed" : hasMeals ?"planned" :"empty"}
  </span>
  </button>
  );

@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "fix/trust-and-tracking": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/push-reminders?kind=weekly",

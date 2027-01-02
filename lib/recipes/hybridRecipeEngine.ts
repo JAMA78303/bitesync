@@ -215,6 +215,7 @@ async function buildDraftFromIngredients(
   let name = composedName;
   const templateSteps = buildMethodStepsFromIngredients(ingredients, ctx.slot.mealSlot, {
     salad: templateId === SALAD_TEMPLATE_ID,
+    dishName: composedName,
   });
   let intro = `A balanced ${mealLabel(ctx.slot.mealSlot).toLowerCase()} built from your nutrition targets and UK-style portions.`;
   let steps = templateSteps;

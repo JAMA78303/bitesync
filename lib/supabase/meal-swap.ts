@@ -10,7 +10,6 @@ import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/profile";
 import { fetchRecipeNutritionMap } from "@/lib/supabase/recipe-nutrition-query";
 import { selectAllPages } from "@/lib/supabase/selectAllPages";
-import { groceryListExists } from "@/lib/supabase/meal-plans";
 import { toUserFacingError } from "@/lib/errors/userFacing";
 import { pickSwapRecipe, swapPickFits, type SwapCandidate, type SwapContext } from "@/lib/planner/swap";
 import { draftAsCandidate, makeSwapRecipe } from "@/lib/planner/swapRecipe";
@@ -48,8 +47,8 @@ export type SwapMealResult =
       createdRecipeIds: string[];
       /** The day's totals with the new meal, for the message. Null without a calorie target. */
       day: { calories: number; calorieTarget: number; protein: number; onTarget: boolean } | null;
-      /** The week has a shopping list, which won't include the new meal until it's updated. */
-      groceryListStale: boolean;
+      /** The weeks it changed: one, or more with "Don't suggest this again". */
+      mealPlanIds: string[];
     };
 
 type EntryRow = {
@@ -326,7 +325,6 @@ export async function swapPlannedMeal(
 
     const replacement = first?.pick ?? null;
     const dayCalories = first ? first.ctx.dayOtherCalories + (replacement?.calories ?? 0) : 0;
-    const groceryListStale = await groceryListExists(entry.meal_plan_id);
 
     revalidatePath("/planner");
     revalidatePath("/today");
@@ -355,7 +353,7 @@ export async function swapPlannedMeal(
               onTarget: isWithinDailyCalorieBand(dayCalories, dailyCalorieTarget),
             }
           : null,
-      groceryListStale,
+      mealPlanIds: [...new Set(picks.map((p) => p.target.meal_plan_id))],
     };
   } catch (err) {
     console.error("[swapPlannedMeal] failed", {
@@ -505,7 +503,7 @@ export async function undoMealSwap(input: {
   changes: SwapChange[];
   archivedRecipeId: string | null;
   createdRecipeIds?: string[];
-}): Promise<{ error: string } | { success: true }> {
+}): Promise<{ error: string } | { success: true; mealPlanIds: string[] }> {
   try {
     const supabase = await createClient();
     const {
@@ -517,7 +515,18 @@ export async function undoMealSwap(input: {
     revalidatePath("/planner");
     revalidatePath("/today");
     if (input.archivedRecipeId || input.createdRecipeIds?.length) revalidatePath("/recipes");
-    return result;
+    const { data: rows } = await supabase
+      .from("meal_plan_entries")
+      .select("meal_plan_id")
+      .in(
+        "id",
+        input.changes.map((c) => c.entryId),
+      );
+    const mealPlanIds = [
+      ...(rows ?? []).map((row) => String(row.meal_plan_id)),
+      ...input.changes.flatMap((c) => (c.removedFrom ? [c.removedFrom.mealPlanId] : [])),
+    ];
+    return { ...result, mealPlanIds: [...new Set(mealPlanIds)] };
   } catch (err) {
     console.error("[undoMealSwap] failed", { error: err instanceof Error ? err.message : String(err) });
     return { error: toUserFacingError(err, "generic", "undoMealSwap") };
