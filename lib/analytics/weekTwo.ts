@@ -2,9 +2,9 @@
  * BiteSync's success number: people who open a planned week in their second
  * week. Worked out from app_opened and week_viewed (lib/analytics/events.ts).
  *
- * The second week is days 7 to 13 after someone confirms their email, so
- * everyone gets the same window whatever weekday they joined. It starts as the
- * 7-day trial ends.
+ * The second week is days 7 to 13 after someone's first successful plan, so
+ * everyone gets the same window whatever weekday they planned. Nobody counts
+ * until they have had a plan to come back to.
  *
  * Pure, so it can be tested and so the counting script can use the same rule.
  * Callers leave out founder, test and review accounts before calling.
@@ -21,7 +21,7 @@ export type WeekTwoEvent = {
 };
 
 export type WeekTwoResult = {
-  /** Confirmed people whose whole second week was recorded. */
+  /** People with a plan, whose whole second week was recorded. */
   finished: number;
   /** Of those: opened the app at all in their second week. */
   cameBack: number;
@@ -33,8 +33,38 @@ export type WeekTwoResult = {
   tooEarly: number;
 };
 
+/** What plan_runs stores for a week that was planned, by AI or the standard planner. */
+const PLANNED = new Set(["claude", "heuristic"]);
+
+/**
+ * Day zero for each person: when they first had a plan they'd asked for, in
+ * setup or on the planner. Opening the planner makes an empty week, so a week's
+ * own date is only used when it has meals and no planning run, as when meals
+ * were added by hand. Weeks the Friday job planned never count.
+ */
+export function firstPlanDates(
+  plans: { id: string; user_id: string; created_at: string; auto_planned_at: string | null }[],
+  runs: { meal_plan_id: string | null; outcome: string; created_at: string }[],
+  plansWithMeals: ReadonlySet<string>,
+): Map<string, string> {
+  const planned = new Map<string, string>();
+  for (const run of runs) {
+    if (!run.meal_plan_id || !PLANNED.has(run.outcome)) continue;
+    const earlier = planned.get(run.meal_plan_id);
+    if (!earlier || Date.parse(run.created_at) < Date.parse(earlier)) planned.set(run.meal_plan_id, run.created_at);
+  }
+  const first = new Map<string, string>();
+  for (const plan of plans) {
+    if (plan.auto_planned_at) continue;
+    const at = planned.get(plan.id) ?? (plansWithMeals.has(plan.id) ? plan.created_at : null);
+    const earlier = first.get(plan.user_id);
+    if (at && (!earlier || Date.parse(at) < Date.parse(earlier))) first.set(plan.user_id, at);
+  }
+  return first;
+}
+
 export function weekTwoReturn(
-  people: { id: string; confirmedAt: string | null }[],
+  people: { id: string; firstPlanAt: string | null }[],
   events: WeekTwoEvent[],
   now: Date,
 ): WeekTwoResult {
@@ -45,10 +75,10 @@ export function weekTwoReturn(
 
   const result: WeekTwoResult = { finished: 0, cameBack: 0, openedPlannedWeek: 0, inProgress: 0, tooEarly: 0 };
   for (const person of people) {
-    if (!person.confirmedAt) continue;
-    const confirmed = Date.parse(person.confirmedAt);
-    const start = confirmed + WEEK_TWO_START_DAY * DAY_MS;
-    const end = confirmed + WEEK_TWO_END_DAY * DAY_MS;
+    if (!person.firstPlanAt) continue;
+    const dayZero = Date.parse(person.firstPlanAt);
+    const start = dayZero + WEEK_TWO_START_DAY * DAY_MS;
+    const end = dayZero + WEEK_TWO_END_DAY * DAY_MS;
     if (now.getTime() < start) continue;
     if (start < recordingSince) {
       result.tooEarly++;

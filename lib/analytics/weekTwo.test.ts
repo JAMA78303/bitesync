@@ -1,4 +1,4 @@
-import { weekTwoReturn, type WeekTwoEvent } from "@/lib/analytics/weekTwo";
+import { firstPlanDates, weekTwoReturn, type WeekTwoEvent } from "@/lib/analytics/weekTwo";
 
 function assertEqual(actual: unknown, expected: unknown, msg: string): void {
   const a = JSON.stringify(actual);
@@ -14,7 +14,7 @@ const ev = (user_id: string | null, name: string, created_at: string, props: Rec
   created_at,
   props,
 });
-const person = (id: string, day: number | null) => ({ id, confirmedAt: day === null ? null : at(day) });
+const person = (id: string, day: number | null) => ({ id, firstPlanAt: day === null ? null : at(day) });
 
 // Recording starts on day 0 with someone else's visit.
 const start = ev(null, "app_opened", at(0));
@@ -47,13 +47,52 @@ assertEqual(
 assertEqual(
   weekTwoReturn([person("old", -20), person("mid", 20), person("new", 28), person("never", null)], [start], now),
   { finished: 0, cameBack: 0, openedPlannedWeek: 0, inProgress: 1, tooEarly: 1 },
-  "unfinished, unrecorded and unconfirmed people are kept out of the rate",
+  "people still in the window, unrecorded, or without a plan are kept out of the rate",
 );
 
 assertEqual(
   weekTwoReturn([person("a", -20)], [], now),
   { finished: 0, cameBack: 0, openedPlannedWeek: 0, inProgress: 0, tooEarly: 1 },
   "before anything is recorded, nobody counts as lost",
+);
+
+// The Friday job planning a week isn't a visit: only the person opening it is.
+assertEqual(
+  weekTwoReturn([person("a", 1)], [start, ev("a", "week_auto_planned", at(9)), ev("a", "week_generated", at(9))], now),
+  { finished: 1, cameBack: 0, openedPlannedWeek: 0, inProgress: 0, tooEarly: 0 },
+  "an automatic plan is never a return",
+);
+
+// Day zero.
+const plan = (id: string, user_id: string, day: number, auto = false) => ({ id, user_id, created_at: at(day), auto_planned_at: auto ? at(day) : null });
+const run = (meal_plan_id: string, outcome: string, day: number) => ({ meal_plan_id, outcome, created_at: at(day) });
+assertEqual(
+  [
+    ...firstPlanDates(
+      [
+        plan("p1", "opened early", 1), // an empty week, planned two days later
+        plan("p2", "failed first", 1),
+        plan("p3", "by hand", 4),
+        plan("p4", "never planned", 2),
+        plan("p5", "automatic only", 2, true),
+        plan("p6", "two weeks", 9),
+        plan("p7", "two weeks", 5),
+        plan("p8", "cleared it", 1),
+      ],
+      [
+        run("p1", "heuristic", 3),
+        run("p2", "error", 1),
+        run("p2", "claude", 2),
+        run("p2", "claude", 6), // planned again: the first one counts
+        run("p4", "running", 2),
+        run("p5", "heuristic", 2),
+        run("p8", "heuristic", 1),
+      ],
+      new Set(["p1", "p2", "p3", "p5", "p6", "p7"]),
+    ),
+  ],
+  [["opened early", at(3)], ["failed first", at(2)], ["by hand", at(4)], ["two weeks", at(5)], ["cleared it", at(1)]],
+  "day zero is the first plan that worked and that the person asked for",
 );
 
 console.log("weekTwo tests passed");
